@@ -1,5 +1,10 @@
 # Roadmap — Fase 1 (Málaga Connect)
 
+## Correcciones actuales de recintos
+- [x] Clasificar Cine Albéniz como cine, fuera de salas de conciertos.
+- [x] Renombrar Sala Marte a Classic Malagueta conservando identidad, alias y seis eventos.
+- [x] Verificar nombres y exclusión de Albéniz de Salas en móvil y escritorio, con dos pruebas de clasificación e identidad; no se han añadido nuevas fuentes.
+
 Estados: [ ] pendiente · [~] en curso · [x] hecho
 Etiquetas de entrega: preparado / probado / activo en producción
 
