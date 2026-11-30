@@ -1,7 +1,8 @@
 // scrape-source: run ONE ingestion source end-to-end.
 //
 // Phase 3E-1 behaviour:
-//  - Requires SYNC_ADMIN_KEY via `x-sync-key` header. No JWT, no anon access.
+//  - Requires SYNC_ADMIN_KEY via `x-sync-key`, or the shared admin guard
+//    (Vault-backed cron key / server-verified admin JWT). No anonymous access.
 //  - Default mode is dryRun=true.
 //  - Write path is now gated per-run (no global WRITE_ENABLED constant).
 //    To actually write into public.events, ALL of these must hold:
@@ -59,7 +60,7 @@ async function checkAuth(req: Request): Promise<boolean> {
 async function loadSource(supabase: Deps, sourceId: string): Promise<EventSourceRow | null> {
   const { data, error } = await supabase
     .from("event_sources")
-    .select("id, slug, name, kind, base_url, adapter_key, locality_slug, category_hints, priority, enabled, schedule_cron, robots_ok, notes, write_confirmed_at, write_confirmed_by")
+    .select("id, slug, name, kind, base_url, adapter_key, locality_slug, category_hints, priority, enabled, schedule_cron, robots_ok, notes, write_confirmed_at, write_confirmed_by, consecutive_errors")
     .eq("id", sourceId)
     .maybeSingle();
   if (error || !data) return null;
@@ -89,8 +90,24 @@ async function startRun(
   return (data as { id: string }).id;
 }
 
-async function finishRun(
+export function buildSourceHealthPatch(
+  status: RunStatus,
+  consecutiveErrors: number,
+  finishedAt: string,
+): Record<string, string | number> {
+  if (status === "success") {
+    return { last_success_at: finishedAt, consecutive_errors: 0 };
+  }
+  return {
+    last_error_at: finishedAt,
+    consecutive_errors: Math.max(0, consecutiveErrors) + 1,
+  };
+}
+
+export async function finishRun(
   supabase: Deps,
+  sourceId: string,
+  consecutiveErrors: number,
   runId: string,
   patch: {
     status: RunStatus;
@@ -102,6 +119,7 @@ async function finishRun(
     meta?: Record<string, unknown>;
   },
 ) {
+  const finishedAt = new Date().toISOString();
   await supabase
     .from("event_source_runs")
     .update({
@@ -111,10 +129,18 @@ async function finishRun(
       skipped_dupes: patch.skippedDupes,
       errors: patch.errors,
       duration_ms: patch.durationMs,
-      finished_at: new Date().toISOString(),
+      finished_at: finishedAt,
       meta: patch.meta ?? {},
     })
     .eq("id", runId);
+
+  const { error } = await supabase
+    .from("event_sources")
+    .update(buildSourceHealthPatch(patch.status, consecutiveErrors, finishedAt))
+    .eq("id", sourceId);
+  if (error) {
+    console.error(JSON.stringify({ lvl: "error", msg: "source health update failed", sourceId, code: error.code }));
+  }
 }
 
 async function logError(
@@ -277,7 +303,7 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
     const runId = await startRun(supabase, sourceId, dryRun, false);
     if (runId) {
       await logError(supabase, sourceId, runId, "load_source", `no adapter for key=${source.adapter_key}`);
-      await finishRun(supabase, runId, {
+      await finishRun(supabase, source.id, source.consecutive_errors ?? 0, runId, {
         status: "error", inserted: 0, updated: 0, skippedDupes: 0, errors: 1, durationMs: 0,
         meta: { dryRun, reason: "no_adapter", phase: "3E-1" },
       });
@@ -294,7 +320,7 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
       const runId = await startRun(supabase, sourceId, dryRun, false);
       if (runId) {
         await logError(supabase, sourceId, runId, "authorize_write", `write_not_authorized: ${auth.reason}`);
-        await finishRun(supabase, runId, {
+        await finishRun(supabase, source.id, source.consecutive_errors ?? 0, runId, {
           status: "error", inserted: 0, updated: 0, skippedDupes: 0, errors: 1, durationMs: 0,
           meta: {
             dryRun, writeAuthorized: false, reason: auth.reason,
@@ -503,7 +529,7 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
     const status: RunStatus = errors === 0 ? "success" : (inserted + updated + skippedDupes > 0 ? "partial" : "error");
     const durationMs = Date.now() - startedAt;
 
-    await finishRun(supabase, runId, {
+    await finishRun(supabase, source.id, source.consecutive_errors ?? 0, runId, {
       status, inserted, updated, skippedDupes, errors, durationMs,
       meta: {
         dryRun,
@@ -524,7 +550,7 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
   } catch (e) {
     const durationMs = Date.now() - startedAt;
     await logError(supabase, sourceId, runId, "finalize", (e as Error).message);
-    await finishRun(supabase, runId, {
+    await finishRun(supabase, source.id, source.consecutive_errors ?? 0, runId, {
       status: "error", inserted, updated, skippedDupes, errors: errors + 1, durationMs,
       meta: { dryRun, writeAuthorized, fatal: true, phase: "3E-1" },
     });

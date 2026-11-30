@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { normalizeFycmaEvent, mapCategory } from '../../supabase/functions/_shared/adapters/fycma';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { fycmaAdapter, normalizeFycmaEvent, mapCategory } from '../../supabase/functions/_shared/adapters/fycma';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const base = { id: 1, title: 'Revolver', url: 'https://fycma.com/evento/revolver/' };
 
@@ -59,5 +64,76 @@ describe('FYCMA titles and categories', () => {
     expect(mapCategory([{ name: 'Ferias' }])).toBe('exhibitions');
     expect(mapCategory([{ name: 'Otros Eventos' }])).toBe('other');
     expect(mapCategory([aux])).toBe('other');
+  });
+});
+
+describe('FYCMA ongoing event retrieval', () => {
+  it('looks back for ongoing congresses, keeps current all-day and future events, and drops ended events', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    const requestedUrls: URL[] = [];
+    const sourceEvents = [
+      {
+        id: 1,
+        title: 'Congreso en curso',
+        url: 'https://fycma.com/evento/congreso-en-curso/',
+        start_date: '2026-11-29 09:00:00',
+        end_date: '2026-12-01 18:00:00',
+        utc_start_date: '2026-11-29 08:00:00',
+        utc_end_date: '2026-12-01 17:00:00',
+      },
+      {
+        id: 2,
+        title: 'Congreso ya terminado',
+        url: 'https://fycma.com/evento/congreso-terminado/',
+        start_date: '2026-11-28 09:00:00',
+        end_date: '2026-11-29 18:00:00',
+        utc_start_date: '2026-11-28 08:00:00',
+        utc_end_date: '2026-11-29 17:00:00',
+      },
+      {
+        id: 3,
+        title: 'Evento de día completo hoy',
+        url: 'https://fycma.com/evento/dia-completo/',
+        start_date: '2026-11-30 00:00:00',
+        end_date: '2026-11-30 23:59:59',
+        all_day: true,
+      },
+      {
+        id: 4,
+        title: 'Evento futuro',
+        url: 'https://fycma.com/evento/futuro/',
+        start_date: '2026-12-03 09:00:00',
+        end_date: '2026-12-03 18:00:00',
+        utc_start_date: '2026-12-03 08:00:00',
+        utc_end_date: '2026-12-03 17:00:00',
+      },
+    ];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      requestedUrls.push(new URL(String(input)));
+      return new Response(JSON.stringify({ events: sourceEvents, total: sourceEvents.length }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }));
+
+    const events = await fycmaAdapter.fetchEvents({
+      source: {
+        id: 'fycma-source', slug: 'fycma', name: 'FYCMA', kind: null,
+        base_url: null, adapter_key: 'fycma', locality_slug: 'malaga',
+        category_hints: null, priority: 1, enabled: true, schedule_cron: null,
+        robots_ok: true, notes: null,
+      },
+      dryRun: true,
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    });
+
+    expect(requestedUrls).toHaveLength(1);
+    expect(requestedUrls[0].searchParams.get('start_date')).toBe('2026-10-31');
+    expect(events.map((event) => event.title)).toEqual([
+      'Congreso en curso',
+      'Evento de día completo hoy',
+      'Evento futuro',
+    ]);
   });
 });

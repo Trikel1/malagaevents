@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { es, enUS, de, fr, it, pt, ja, zhCN, ru, ar, type Locale } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ import { resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsD
 const locales: Record<string, Locale> = {
   es, en: enUS, de, fr, it, pt, ja, zh: zhCN, ru, ar,
 };
+const IMAGE_LOAD_TIMEOUT_MS = 10_000;
 const resolveDateLocale = (language: string): Locale =>
   locales[language] ?? locales[language.split('-')[0].toLowerCase()] ?? es;
 
@@ -44,7 +45,19 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
   const image = resolveSportImage(event.imageUrl, event.sport);
   const fallbackImage = resolveSportImage(null, event.sport);
   const [imageFailed, setImageFailed] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const imageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const displayedImage = imageFailed ? fallbackImage : image;
+  useEffect(() => {
+    const element = imageRef.current;
+    if (!element || displayedImage.illustrative || element.complete) return;
+
+    imageTimeoutRef.current = setTimeout(() => setImageFailed(true), IMAGE_LOAD_TIMEOUT_MS);
+    return () => {
+      if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+      imageTimeoutRef.current = null;
+    };
+  }, [displayedImage.src, displayedImage.illustrative]);
   const kind = sportItemKind(event);
   const kindLabel =
     kind === 'match'
@@ -62,8 +75,15 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
       >
         <div className="relative">
           <img
+            ref={imageRef}
             src={displayedImage.src}
+            onLoad={() => {
+              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+              imageTimeoutRef.current = null;
+            }}
             onError={() => {
+              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+              imageTimeoutRef.current = null;
               if (!displayedImage.illustrative) setImageFailed(true);
             }}
             alt={displayedImage.illustrative

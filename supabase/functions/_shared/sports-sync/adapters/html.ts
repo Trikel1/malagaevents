@@ -24,6 +24,8 @@ export interface HtmlAdapterOptions {
   defaultMunicipality: string;
   /** Default sport category label. */
   defaultCategory: string;
+  /** Reference time for the bounded date window; defaults to the current time. */
+  now?: Date;
   /** Optional additional filter (e.g. reject non-municipality entries). */
   keep?: (ev: CanonicalSportsEvent) => boolean;
   /** Optional canonical URL rewriter (relative → absolute). */
@@ -177,7 +179,7 @@ export function parseSportsHtml(
   opts: HtmlAdapterOptions,
 ): CanonicalSportsEvent[] {
   const results: CanonicalSportsEvent[] = [];
-  const now = Date.now();
+  const now = opts.now?.getTime() ?? Date.now();
   const minStart = now - 30 * 86400_000; // 30 days back window for recent
   const maxStart = now + 180 * 86400_000; // 180 days forward window
 

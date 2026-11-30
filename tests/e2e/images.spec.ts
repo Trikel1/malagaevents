@@ -109,10 +109,25 @@ for (const scenario of [
 }
 
 
-for (const path of ['/', '/events']) {
+for (const path of ['/', '/events', '/sports']) {
   fixtureTest(`${path}: petición pendiente termina en fallback y no revive al llegar tarde`, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-10-12T08:00:00Z') });
-    await page.route('**/rest/v1/events?**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify([{ ...culture, image_url: poster }]) }));
+    const deadlineImageSelector = path === '/' ? `.home-featured img[src="${poster}"]` : `img[src="${poster}"]`;
+    const deadlineOwner = path === '/sports' ? 'SportEventCard' : 'EventImage';
+    await page.addInitScript(({ imageSelector, timeout }) => {
+      const testWindow = window as Window & { __qaImageDeadlineStacks?: string[] };
+      const nativeSetTimeout = window.setTimeout;
+      testWindow.__qaImageDeadlineStacks = [];
+      window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+        if (delay === timeout && document.querySelector(imageSelector)) {
+          testWindow.__qaImageDeadlineStacks?.push(new Error().stack ?? '');
+        }
+        return nativeSetTimeout(handler, delay, ...args);
+      }) as typeof window.setTimeout;
+    }, { imageSelector: deadlineImageSelector, timeout: imageBudgetMs });
+    const table = path === '/sports' ? 'sports_events' : 'events';
+    const event = path === '/sports' ? { ...sport, image_url: poster } : { ...culture, image_url: poster };
+    await page.route(`**/rest/v1/${table}?**`, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify([event]) }));
     let release!: () => void;
     let finish!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -127,7 +142,14 @@ for (const path of ['/', '/events']) {
       // A deliberately held image request must not block the navigation's load event.
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       await requested;
-      await page.locator(`img[src="${poster}"]`).first().scrollIntoViewIfNeeded();
+      const pendingImage = page.locator(deadlineImageSelector).first();
+      await expect(pendingImage).toBeAttached();
+      await pendingImage.evaluate(image => image.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+      // Advance only after EventImage has registered its real timeout. The
+      // pending network request alone can precede React's passive effect.
+      await expect.poll(() => page.evaluate(owner => (window as Window & { __qaImageDeadlineStacks?: string[] }).__qaImageDeadlineStacks?.some(stack =>
+        stack.includes(owner) && (location.pathname !== '/' || !stack.includes('IntersectionObserver.observer')),
+      ), deadlineOwner)).toBe(true);
       await page.clock.runFor(imageBudgetMs + 1);
       await expect(page.locator(`img[src="${poster}"]`)).toHaveCount(0);
       await expectHealthyImages(page);

@@ -45,6 +45,7 @@ export type EventSourceRow = {
   notes: string | null;
   write_confirmed_at?: string | null;
   write_confirmed_by?: string | null;
+  consecutive_errors?: number;
 };
 
 export type RunStatus = "running" | "success" | "partial" | "error";

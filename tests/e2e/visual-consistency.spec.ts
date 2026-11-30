@@ -2,6 +2,7 @@ import { test, expect, culture } from './fixtures/app';
 
 test('inicio: el selector de modo conserva sus dimensiones al ir y volver', async ({ page }) => {
   await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
   const modes = page.getByRole('banner').locator('button[aria-pressed]');
   const geometry = async () => modes.evaluateAll(elements => elements.map(el => {
     const r = el.getBoundingClientRect();

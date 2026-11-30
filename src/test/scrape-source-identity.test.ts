@@ -9,9 +9,11 @@ const ENTRY = '../../supabase/functions/scrape-source/index';
 type Mod = {
   findExistingEvent: (...a: unknown[]) => Promise<{ id: string } | null>;
   applyResolvedIds: (row: Record<string, unknown>, v: unknown, l: unknown) => Record<string, unknown>;
+  buildSourceHealthPatch: (status: 'success' | 'partial' | 'error' | 'running', consecutiveErrors: number, finishedAt: string) => Record<string, string | number>;
+  finishRun: (...a: unknown[]) => Promise<void>;
 };
 const mod = (await import(/* @vite-ignore */ ENTRY)) as Mod;
-const { findExistingEvent, applyResolvedIds } = mod;
+const { findExistingEvent, applyResolvedIds, buildSourceHealthPatch, finishRun } = mod;
 import { mapCategory } from '../../supabase/functions/_shared/adapters/fycma';
 
 type Row = { id: string; content_hash: string | null; dedupe_key: string | null; source_id?: string; external_id?: string };
@@ -87,5 +89,59 @@ describe('FYCMA canonical categories restored', () => {
   it('festival → festivals, deporte → sports', () => {
     expect(mapCategory([{ name: 'Festival' }])).toBe('festivals');
     expect(mapCategory([{ name: 'Deporte' }])).toBe('sports');
+  });
+});
+
+describe('scrape-source health tracking', () => {
+  it('records a clean run and resets the consecutive error count', () => {
+    expect(buildSourceHealthPatch('success', 3, '2026-11-05T12:00:00.000Z')).toEqual({
+      last_success_at: '2026-11-05T12:00:00.000Z',
+      consecutive_errors: 0,
+    });
+  });
+
+  it('records partial and failed runs without advancing last success', () => {
+    expect(buildSourceHealthPatch('partial', 2, '2026-11-05T12:00:00.000Z')).toEqual({
+      last_error_at: '2026-11-05T12:00:00.000Z',
+      consecutive_errors: 3,
+    });
+    expect(buildSourceHealthPatch('error', 0, '2026-11-05T12:00:00.000Z')).toEqual({
+      last_error_at: '2026-11-05T12:00:00.000Z',
+      consecutive_errors: 1,
+    });
+  });
+
+  it('writes run completion and source health for the same source', async () => {
+    const updates: Array<{ table: string; values: Record<string, unknown>; filter?: [string, unknown] }> = [];
+    const db = {
+      from(table: string) {
+        return {
+          update(values: Record<string, unknown>) {
+            const record = { table, values } as typeof updates[number];
+            updates.push(record);
+            return {
+              eq: async (column: string, value: unknown) => { record.filter = [column, value]; return { error: null }; },
+            };
+          },
+        };
+      },
+    };
+
+    await finishRun(db, 'source-1', 2, 'run-1', {
+      status: 'success', inserted: 1, updated: 0, skippedDupes: 0, errors: 0, durationMs: 25,
+    });
+
+    expect(updates).toHaveLength(2);
+    expect(updates[0]).toMatchObject({
+      table: 'event_source_runs',
+      values: { status: 'success', inserted: 1 },
+      filter: ['id', 'run-1'],
+    });
+    expect(updates[1]).toMatchObject({
+      table: 'event_sources',
+      values: { consecutive_errors: 0 },
+      filter: ['id', 'source-1'],
+    });
+    expect(updates[1].values.last_success_at).toEqual(expect.any(String));
   });
 });
