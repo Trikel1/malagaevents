@@ -10,10 +10,6 @@
 .scope :global(.home-header) { color: hsl(var(--foreground)); padding: 20px 16px 0; overflow: visible; }
 .scope :global(.home-brand-name) { font-size: 14px; line-height: 1.4; font-weight: 600; color: hsl(var(--primary)); margin-bottom: 8px; }
 .scope :global(.home-toolbar) { margin-bottom: 16px; }
-.scope :global(.home-mode) { color: hsl(var(--foreground)); }
-.scope :global(.home-mode > span) { background: hsl(var(--primary)); box-shadow: none !important; }
-.scope :global(.home-mode button) { color: hsl(var(--foreground)); }
-.scope :global(.home-mode button[aria-pressed=true]) { color: hsl(var(--primary-foreground)); }
 .scope :global(.home-theme-controls) { color: hsl(var(--foreground)); }
 .scope :global(.home-theme-controls > button) { min-height: 44px; min-width: 44px; }
 .scope :global(.home-theme-controls button span[aria-hidden=true]) { font-size: 12px; }

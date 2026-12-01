@@ -7,8 +7,8 @@ export default function HomeModeSwitch({ value, onChange, editorial = false }: {
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className={cn('relative inline-grid grid-cols-2 rounded-full border border-border p-0.5 min-w-0 shrink-0 text-foreground bg-card overflow-hidden', editorial && 'home-mode')}>
-      <span aria-hidden className="absolute top-0.5 bottom-0.5 start-0.5 rounded-full bg-primary transition-transform duration-300 motion-reduce:transition-none"
+    <div className={cn('home-mode-switch relative inline-grid grid-cols-2 rounded-full border p-0.5 min-w-0 shrink-0 text-foreground overflow-hidden', editorial && 'home-mode')}>
+      <span aria-hidden className="home-mode-indicator absolute top-0.5 bottom-0.5 start-0.5 rounded-full"
         style={{ width: 'calc(50% - 2px)', transform: `translateX(${value === 'eventos' ? '0%' : i18n.dir() === 'rtl' ? '-100%' : '100%'})` }} />
       {(['eventos', 'deportes'] as const).map(mode => (
         <Button key={mode} variant="ghost" type="button" onClick={() => onChange(mode)} aria-pressed={value === mode}

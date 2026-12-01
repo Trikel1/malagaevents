@@ -12,15 +12,19 @@ for (const language of ['es', 'en', 'de', 'ar']) {
         const before = await buttons.first().boundingBox();
         expect(before).not.toBeNull();
         if (!before) throw new Error('Selector no visible');
+        const originalControl = await buttons.first().elementHandle();
+        if (!originalControl) throw new Error('Selector no disponible');
 
         await buttons.nth(1).click();
         await expect(page).toHaveURL(/\/sports$/);
         await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
+        expect(await originalControl.evaluate(el => el.isConnected)).toBe(true);
         await expect.poll(async () => buttons.first().boundingBox()).toEqual(before);
 
         await buttons.first().click();
         await expect(page).toHaveURL(/\/$/);
         await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
+        expect(await originalControl.evaluate(el => el.isConnected)).toBe(true);
         await expect.poll(async () => buttons.first().boundingBox()).toEqual(before);
       });
     }
