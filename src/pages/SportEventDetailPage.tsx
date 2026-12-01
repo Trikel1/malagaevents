@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useSportsEvent } from '@/hooks/useSportsEvent';
 import { useSportsFavoriteIds, useToggleSportsFavorite } from '@/hooks/useSportsFavorites';
-import { resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
+import { isHighQualitySportImage, resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
 import { resolveTicketAction, buildDirectionsUrl } from '@/lib/eventLinks';
 import { resolvePoint } from '@/lib/venueCoords';
 import { formatMadrid } from '@/lib/madridTime';
@@ -38,6 +38,8 @@ const SportEventDetailPage = () => {
   const { data: favoriteIds = [] } = useSportsFavoriteIds();
   const toggleFavorite = useToggleSportsFavorite();
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [verifiedImageSrc, setVerifiedImageSrc] = useState<string | null>(null);
+  const detailImageRef = useRef<HTMLImageElement>(null);
 
   const locale = resolveDateLocale(i18n.language);
 
@@ -63,6 +65,20 @@ const SportEventDetailPage = () => {
       : null;
     return { image, kind, price, ticket, directions, sourceName };
   }, [event, failedImageUrl]);
+
+  const detailImageSrc = view?.image.src ?? null;
+  const detailImageIllustrative = view?.image.illustrative ?? true;
+  const detailImageReady = detailImageIllustrative || (detailImageSrc !== null && verifiedImageSrc === detailImageSrc);
+
+  useEffect(() => {
+    const element = detailImageRef.current;
+    if (!element || !event || detailImageIllustrative || !detailImageSrc || !element.complete) return;
+    if (element.naturalWidth > 0 && isHighQualitySportImage(element.naturalWidth, element.naturalHeight)) {
+      setVerifiedImageSrc(detailImageSrc);
+    } else {
+      setFailedImageUrl(event.image_url);
+    }
+  }, [event, detailImageIllustrative, detailImageSrc]);
 
   if (isLoading) {
     return (
@@ -175,14 +191,25 @@ const SportEventDetailPage = () => {
       </header>
 
       <main className="mx-auto w-full max-w-[880px] p-4 space-y-5">
-        <figure className="overflow-hidden rounded-2xl border border-border/60">
+        <figure className="overflow-hidden rounded-2xl border border-border/60 bg-muted/40">
           <img
+            ref={detailImageRef}
             src={view.image.src}
+            onLoad={(e) => {
+              if (view.image.illustrative) return;
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
+                setVerifiedImageSrc(view.image.src);
+              } else {
+                setFailedImageUrl(event.image_url);
+              }
+            }}
             onError={() => { if (!view.image.illustrative) setFailedImageUrl(event.image_url); }}
             alt={view.image.illustrative
               ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
               : title}
-            className="w-full aspect-[16/9] object-cover"
+            className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${detailImageReady ? 'opacity-100' : 'opacity-0'}`}
+            decoding="async"
             width={1088}
             height={608}
           />
