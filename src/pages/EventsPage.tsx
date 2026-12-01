@@ -622,6 +622,7 @@ const CultureEventsPage = () => {
             selectedVenueIds={selectedVenueIds}
             onVenueIdsChange={setSelectedVenueIds}
             priorityCities={priorityCities}
+            dateFilters={filters}
           />
         </div>
         {isLoadingEvents ? (

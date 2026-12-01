@@ -387,6 +387,9 @@
     "noEventsWithFilters": "لا توجد فعاليات تطابق عوامل التصفية",
     "noEventsHint": "جرّب تاريخًا أو بلدة أو مكانًا آخر.",
     "nearMe": "بالقرب مني",
+    "venueUpcomingCount": "{{count}} قادمة",
+    "venueNoUpcoming": "لا توجد فعاليات قادمة",
+    "venueAgendaUnavailable": "تعذّر التحقق من جدول الفعاليات",
     "venueKind": {
       "all": "الكل",
       "halls": "قاعات الموسيقى",

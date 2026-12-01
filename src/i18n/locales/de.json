@@ -387,6 +387,9 @@
     "noEventsWithFilters": "Keine Veranstaltungen für diese Filter",
     "noEventsHint": "Versuchen Sie ein anderes Datum, eine andere Gemeinde oder einen anderen Ort.",
     "nearMe": "In meiner Nähe",
+    "venueUpcomingCount": "{{count}} bevorstehend",
+    "venueNoUpcoming": "Keine kommenden Veranstaltungen",
+    "venueAgendaUnavailable": "Programm konnte nicht geprüft werden",
     "venueKind": {
       "all": "Alle",
       "halls": "Konzertsäle",
