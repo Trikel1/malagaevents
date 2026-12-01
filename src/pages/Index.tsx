@@ -156,7 +156,7 @@ const Index = () => {
 
       {/* ============== HERO — sobrio, institucional ============== */}
       <header className={cn(
-        'relative text-white px-4 sm:px-6 pt-4 overflow-hidden',
+        'relative text-white px-4 sm:px-6 pt-5 lg:pt-7 max-w-[1200px] mx-auto overflow-hidden',
         isSports ? 'sports-hero pb-5' : 'home-header'
       )}>
 
