@@ -600,8 +600,7 @@
 
 .bottom-nav-track {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--item-count, 5), minmax(0, 1fr));
+  display: flex;
   align-items: stretch;
   gap: 2px;
 }
@@ -609,6 +608,7 @@
 .bottom-nav-item {
   position: relative;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -617,7 +617,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 16px;
-  padding: 8px 0;
+  padding: 8px 10px;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: color 260ms var(--liquid-ease), transform 260ms var(--liquid-ease), background-color 320ms var(--liquid-ease);
@@ -637,8 +637,8 @@
 
 .bottom-nav-bubble {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 2px;
+  bottom: 2px;
   left: 0;
   z-index: 0;
   border-radius: 16px;
@@ -748,7 +748,8 @@
   .liquid-blob { animation: none !important; }
   .liquid-page-shell { animation: none !important; }
   .bottom-nav-item,
-  .bottom-nav-active-surface { transition: none !important; }
+  .bottom-nav-active-surface,
+  .bottom-nav-bubble { transition: none !important; }
 }
 
 /* ============================================================
