@@ -444,9 +444,6 @@ const SportsContent = () => {
         </div>
       </section>
 
-      {/* Agenda deportiva verificada */}
-      <SportsAgenda />
-
       {/* Explora por deporte */}
       <section aria-label={t('sportsHome.categoriesAria', 'Categorías deportivas')}>
         <div className="flex items-baseline justify-between mb-3">
@@ -729,6 +726,9 @@ const SportsContent = () => {
           <OfficialSourcesPanel />
         </aside>
       </div>
+
+      {/* Agenda deportiva verificada */}
+      <SportsAgenda />
 
       {/* Organizadores */}
       <section className="pb-2">
