@@ -185,16 +185,17 @@ const SportsContent = () => {
 
   const todayDate = todayMadrid();
   const weekend = useMemo(getWeekendDates, []);
+  const visibleIds = useMemo(() => new Set(events.map((e) => e.id)), [events]);
   const todayEvents = useMemo(
-    () => events.filter((e) => e.start_at.slice(0, 10) === todayDate),
-    [events, todayDate],
+    () => events.filter((e) => e.start_at.slice(0, 10) === todayDate && !visibleIds.has(e.id)),
+    [events, todayDate, visibleIds],
   );
   const weekendEvents = useMemo(
     () => events.filter((e) => {
       const day = e.start_at.slice(0, 10);
-      return day >= weekend.from && day <= weekend.to;
+      return day >= weekend.from && day <= weekend.to && !visibleIds.has(e.id);
     }),
-    [events, weekend],
+    [events, weekend, visibleIds],
   );
 
   /**

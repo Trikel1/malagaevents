@@ -225,24 +225,49 @@ const LOCAL_ONLY_SOURCES = new Set([
 
 // Home venue tokens for team-based sources (only keep home matches)
 const HOME_VENUE_RULES: Record<string, Set<string>> = {
-  malagacf: new Set(["la rosaleda", "rosaleda", "malaga cf", "estadio la rosaleda"]),
-  "malagacf-koobin": new Set(["la rosaleda", "rosaleda", "malaga cf", "estadio la rosaleda"]),
-  "besoccer-malaga": new Set(["la rosaleda", "rosaleda", "malaga cf", "estadio la rosaleda"]),
-  "laliga-malaga": new Set(["la rosaleda", "rosaleda", "malaga cf", "estadio la rosaleda"]),
+  malagacf: new Set(["la rosaleda", "rosaleda", "estadio la rosaleda"]),
+  "malagacf-koobin": new Set(["la rosaleda", "rosaleda", "estadio la rosaleda"]),
+  "besoccer-malaga": new Set(["la rosaleda", "rosaleda", "estadio la rosaleda"]),
+  "laliga-malaga": new Set(["la rosaleda", "rosaleda", "estadio la rosaleda"]),
   unicaja: new Set([
     "martin carpena", "martín carpena", "palacio de deportes",
-    "j.m. martin carpena", "carpena", "unicaja", "unicaja baloncesto",
-    "palacio de los deportes", "palacio deportes martin carpena",
+    "j.m. martin carpena", "carpena", "palacio de los deportes",
+    "palacio deportes martin carpena", "unicaja arena",
   ]),
   "unicaja-tickets": new Set([
     "martin carpena", "martín carpena", "palacio de deportes",
-    "carpena", "unicaja", "unicaja baloncesto",
+    "carpena", "palacio de los deportes", "unicaja arena",
   ]),
   "acb-unicaja": new Set([
     "martin carpena", "martín carpena", "palacio de deportes",
-    "carpena", "unicaja", "unicaja baloncesto",
+    "carpena", "palacio de los deportes", "unicaja arena",
   ]),
 };
+
+const TEAM_SCHEDULE_SOURCES = new Set([
+  "malagacf", "malagacf-koobin", "besoccer-malaga", "laliga-malaga",
+  "unicaja", "unicaja-tickets", "acb-unicaja", "unicaja-baloncesto",
+]);
+
+const LOCAL_CLUB_TOKENS = [
+  "malaga cf", "malaga club de futbol", "unicaja baloncesto", "unicaja mijas", "unicaja",
+  "rincon fertilidad", "costa del sol malaga", "marbella fc",
+];
+
+const PREFIX_NOISE_RE =
+  /^(?:acb\s+basketball|basketball\s+match|basketball\s+champions\s+league|liga\s+endesa|laliga\s+ea\s+sports|laliga\s+hypermotion|laliga|baloncesto|f[uú]tbol|atletismo|ciclismo|b[aá]dminton)\s*[:\-–—]\s*/i;
+
+const TRAILING_ROUND_RE =
+  /\s*(?:[-–—]\s*(?:j\.?\s*\d+|jornada\s*\d+|liga\s+endesa.*|laliga.*|basketball\s+champions\s+league.*|home|away)|[\(\[]\s*(?:j\.?\s*\d+|jornada\s*\d+|\d+(?:st|nd|rd|th)?\s*round|\d+|home|away|local|visitante|liga\s+endesa[^)\]]*|basketball\s+champions\s+league[^)\]]*)\s*[\)\]])\s*$/i;
+
+const CLUB_ABBR_RE =
+  /\b(?:UNI|VBC|BUR|JOV|BAR|ILE|UCM|COR|MBA|BKN|RMA|BIL|BRE|GIR|OBR|MAL)\b/g;
+
+const GENERIC_TITLE_RE =
+  /^(?:basketball\s+match(?:\s+j\.?\s*\d+)?|liga\s+endesa(?:\s+j\.?\s*\d+)?|laliga(?:\s+ea\s+sports|\s+hypermotion)?|1a?\s+fase|primera\s+fase|partido\s+de\s+(?:baloncesto|futbol)|evento\s+deportivo|sin\s+titulo)$/i;
+
+const NON_MATCH_TEAMS_RE =
+  /^(?:n\/?a|individual|atletas\b|clubes\b|ciclistas\b|jugadores\b|participantes\b|todos\b|abierto\b|varios\b)/i;
 
 // ============================================================================
 // HELPERS
@@ -275,13 +300,108 @@ function getSourcePrompt(slug: string): string {
   return SOURCE_PROMPTS[slug] || DEFAULT_PROMPT;
 }
 
+function isAwayMatch(title: string, teams: string, venue: string): boolean {
+  const nVenue = normalizeText(venue);
+  if (/\b(plays away|does not play at home|away game|visitante|fuera de casa)\b/.test(nVenue)) {
+    return true;
+  }
+  const candidates = [teams, title].filter(Boolean);
+  for (const raw of candidates) {
+    const sides = raw.split(/\s+(?:-|–|—|vs\.?|contra)\s+/i);
+    if (sides.length < 2) continue;
+    const home = normalizeText(sides[0]);
+    const away = normalizeText(sides.slice(1).join(" "));
+    const hasLocal = (s: string) => LOCAL_CLUB_TOKENS.some((t) => new RegExp(`(^| )${t}( |$)`).test(s));
+    if (hasLocal(away) && !hasLocal(home)) return true;
+  }
+  return false;
+}
+
+function stripTitleNoise(raw: string): string {
+  let t = cleanSportTitle(raw)
+    .replace(/\b(?:HOME|AWAY)\b/g, " ")
+    .replace(CLUB_ABBR_RE, " ");
+  for (let i = 0; i < 3; i++) {
+    const next = t
+      .replace(PREFIX_NOISE_RE, "")
+      .replace(TRAILING_ROUND_RE, "")
+      .replace(/\s*\(\s*\)\s*/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (next === t) break;
+    t = next;
+  }
+  return t.replace(/^[-–—:]+\s*/, "").replace(/\s*[-–—:]+$/, "").trim();
+}
+
+function isGenericTitle(title: string): boolean {
+  const norm = normalizeText(stripTitleNoise(title));
+  if (!norm || norm.length < 3) return true;
+  return GENERIC_TITLE_RE.test(norm);
+}
+
+function sanitizeTeamsValue(raw: string | null | undefined): string | null {
+  const cleaned = stripTitleNoise(sanitizeText(raw));
+  if (!cleaned || NON_MATCH_TEAMS_RE.test(cleaned)) return null;
+  const parts = cleaned.split(/\s+(?:vs\.?|v\.?|contra|-|–|—)\s+/i).filter((p) => p.trim().length >= 2);
+  return parts.length === 2 ? cleaned : null;
+}
+
+function canonicalizeVenueName(venue: string, sportCategory: string, title: string, sourceSlug: string): string {
+  const nVenue = normalizeText(venue);
+  const nTitle = normalizeText(title);
+  if (
+    sportCategory === "baloncesto" &&
+    (/\b(carpena|palacio de deportes|palacio de los deportes|unicaja arena|unicaja home|unicaja stadium|unicaja tickets|acb unicaja|unicaja baloncesto calendario)\b/.test(nVenue) ||
+      (TEAM_SCHEDULE_SOURCES.has(sourceSlug) && nTitle.includes("unicaja") && !nTitle.includes("unicaja mijas") && !nVenue.includes("murcia")))
+  ) {
+    return "Palacio de Deportes José María Martín Carpena";
+  }
+  if (
+    sportCategory === "futbol" &&
+    (/\b(rosaleda|laliga malaga cf|malaga cf home)\b/.test(nVenue) ||
+      (TEAM_SCHEDULE_SOURCES.has(sourceSlug) && nTitle.includes("malaga")))
+  ) {
+    return "Estadio La Rosaleda";
+  }
+  return venue;
+}
+
+function canonicalEventIdentity(
+  cleanTitle: string,
+  teams: string | null,
+  sportCategory: string,
+  startDate: string,
+): string {
+  const titleNorm = normalizeText(cleanTitle);
+  const teamsNorm = normalizeText(teams || "");
+  const blob = `${titleNorm} ${teamsNorm}`.trim();
+  if (sportCategory === "baloncesto") {
+    if (/\bunicaja mijas\b/.test(blob)) return `club:unicaja-mijas|baloncesto|${startDate}`;
+    if (/\bunicaja\b/.test(blob)) return `club:unicaja|baloncesto|${startDate}`;
+  }
+  if (sportCategory === "futbol" && /\bmalaga\b/.test(blob)) {
+    return `club:malaga-cf|futbol|${startDate}`;
+  }
+  const withoutParen = cleanTitle.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const core = normalizeText(withoutParen)
+    .replace(/^\d+[oa]?\s+/, "")
+    .replace(/\s+(?:vs|v|contra|at)\s+/g, " vs ")
+    .trim();
+  return `event:${core || titleNorm}|${startDate}`;
+}
+
 /** Check if a city/venue/address is in Málaga province */
 function isInMalagaProvince(
   city: string,
   venueName: string,
   address: string,
-  sourceSlug: string
+  sourceSlug: string,
+  title = "",
+  teams = "",
 ): boolean {
+  if (isAwayMatch(title, teams, venueName)) return false;
+
   // Sources guaranteed to be Málaga-local
   if (LOCAL_ONLY_SOURCES.has(sourceSlug)) return true;
 
@@ -291,6 +411,14 @@ function isInMalagaProvince(
     const nVenue = normalizeText(venueName);
     for (const token of homeVenues) {
       if (nVenue.includes(token)) return true;
+    }
+    // Also allow team-source home fixtures when the local club is explicitly listed first
+    const nTitle = normalizeText(title);
+    const sides = (teams || title).split(/\s+(?:-|–|—|vs\.?|contra)\s+/i);
+    if (sides.length >= 2) {
+      const home = normalizeText(sides[0]);
+      const isHome = LOCAL_CLUB_TOKENS.some((t) => new RegExp(`(^| )${t}( |$)`).test(home));
+      if (isHome && !nVenue.includes("murcia") && !nTitle.startsWith("away")) return true;
     }
     // If it's a team source and venue doesn't match home → away match → discard
     return false;
@@ -354,21 +482,11 @@ function parseEventDate(dateStr: string, timeStr?: string): string | null {
   return null;
 }
 
-/** Generate SHA-256 dedupe key */
+/** Generate deterministic SHA-256 dedupe key from canonical event identity (cross-source & venue/time-jitter safe). */
 async function generateDedupeKey(
-  normalizedTitle: string,
-  normalizedVenue: string,
-  startDatetime: string,
-  sportCategory: string,
-  domain: string,
-  stableRef: string
+  canonicalIdentity: string,
 ): Promise<string> {
-  const input = [
-    normalizedTitle, normalizedVenue, startDatetime,
-    sportCategory, domain, stableRef,
-  ].join("|");
-
-  const data = new TextEncoder().encode(input);
+  const data = new TextEncoder().encode(canonicalIdentity);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -528,6 +646,7 @@ async function extractEventsWithAI(
       },
       body: JSON.stringify({
         model: "google/gemini-3.8-flash",
+        temperature: 0,
         messages: [
           {
             role: "system",
@@ -961,57 +1080,59 @@ Deno.serve(async (req) => {
     let upserted = 0;
     let failed = 0;
     let skippedProvince = 0;
-    const domain = new URL(source.url).hostname;
+    const nowIso = new Date().toISOString();
 
     const BATCH_SIZE = 50;
-    const rows: any[] = [];
+    const rowsByKey = new Map<string, any>();
 
     for (const evt of rawEvents) {
       try {
         const rawTitle = sanitizeText(evt.title);
         if (!rawTitle || rawTitle.length < 3) continue;
-        const title = cleanSportTitle(rawTitle);
+        const teams = sanitizeTeamsValue(evt.teams);
+        let title = stripTitleNoise(rawTitle);
+        if (isGenericTitle(title)) {
+          if (teams) title = teams;
+          else continue;
+        }
         if (!title || title.length < 3) continue;
 
         const startDatetime = parseEventDate(evt.date, evt.time);
         if (!startDatetime) continue;
 
         const normalizedTitle = normalizeText(title);
-        const venue = sanitizeText(evt.venue) || source.name;
-        const normalizedVenue = normalizeText(venue);
+        const rawVenue = sanitizeText(evt.venue) || source.name;
         const rawCity = sanitizeText(evt.city) || "Málaga";
         const address = sanitizeText(evt.address || "");
-        const inferred = inferMunicipality(rawCity, venue, address);
-        const city = inferred || rawCity;
         const competition = sanitizeText(evt.competition) || null;
         const sportCategory = mapSportCategory(
           evt.sport || source.sport_category,
           title,
           competition || "",
-          venue,
+          rawVenue,
         );
-        const stableRef = evt.tickets_url || evt.title || "";
 
-        const inMalaga = isInMalagaProvince(city, venue, address, source.slug);
+        const inMalaga = isInMalagaProvince(rawCity, rawVenue, address, source.slug, title, teams || "");
         if (!inMalaga) {
           skippedProvince++;
           continue;
         }
 
-        const dedupeKey = await generateDedupeKey(
-          normalizedTitle, normalizedVenue, startDatetime,
-          sportCategory, domain, stableRef,
-        );
-
+        const venue = canonicalizeVenueName(rawVenue, sportCategory, title, source.slug);
+        const normalizedVenue = normalizeText(venue);
+        const inferred = inferMunicipality(rawCity, venue, address);
+        const city = inferred || rawCity;
         const startDate = toMadridDate(startDatetime);
+        const identity = canonicalEventIdentity(title, teams, sportCategory, startDate);
+        const dedupeKey = await generateDedupeKey(identity);
 
-        rows.push({
+        const candidate = {
           dedupe_key: dedupeKey,
           title,
           normalized_title: normalizedTitle,
           sport_category: sportCategory,
           competition,
-          teams: sanitizeText(evt.teams) || null,
+          teams,
           start_datetime: startDatetime,
           start_date: startDate,
           venue_name: venue,
@@ -1022,13 +1143,52 @@ Deno.serve(async (req) => {
           image_url: sanitizeUrl(evt.image_url) || null,
           price_info: sanitizeText(evt.price_info) || null,
           source_id: source.id,
+          source_name: source.slug,
           source_url: source.url,
+          last_seen_at: nowIso,
           status: "scheduled",
           is_in_malaga_province: true,
-        });
+        };
+
+        const prev = rowsByKey.get(dedupeKey);
+        if (!prev) {
+          rowsByKey.set(dedupeKey, candidate);
+        } else {
+          // Merge optional fields so a single scrape never duplicates within a batch
+          rowsByKey.set(dedupeKey, {
+            ...prev,
+            tickets_url: prev.tickets_url || candidate.tickets_url,
+            image_url: prev.image_url || candidate.image_url,
+            competition: prev.competition || candidate.competition,
+            address: prev.address || candidate.address,
+            price_info: prev.price_info || candidate.price_info,
+          });
+        }
       } catch (e) {
         failed++;
         console.warn(`[sync-sports] Failed to process event: ${e}`);
+      }
+    }
+
+    const rows = Array.from(rowsByKey.values());
+
+    // Merge with existing canonical rows so a second source enriches instead of wiping fields
+    if (rows.length > 0) {
+      const keys = rows.map((r) => r.dedupe_key);
+      const { data: existingRows } = await supabase
+        .from("sports_events")
+        .select("dedupe_key, tickets_url, image_url, competition, address, price_info")
+        .in("dedupe_key", keys);
+      const existingByKey = new Map<string, any>();
+      for (const ex of existingRows || []) existingByKey.set(ex.dedupe_key, ex);
+      for (const r of rows) {
+        const ex = existingByKey.get(r.dedupe_key);
+        if (!ex) continue;
+        if (!r.tickets_url && ex.tickets_url) r.tickets_url = ex.tickets_url;
+        if (!r.image_url && ex.image_url) r.image_url = ex.image_url;
+        if (!r.competition && ex.competition) r.competition = ex.competition;
+        if (!r.address && ex.address) r.address = ex.address;
+        if (!r.price_info && ex.price_info) r.price_info = ex.price_info;
       }
     }
 
@@ -1046,6 +1206,19 @@ Deno.serve(async (req) => {
       } else {
         upserted += batch.length;
       }
+    }
+
+    // Archive stale upcoming rows for active team-schedule sources when this run succeeded
+    if (TEAM_SCHEDULE_SOURCES.has(source.slug) && upserted > 0 && failed === 0) {
+      const cutoffIso = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+      const todayStr = toMadridDate(nowIso);
+      await supabase
+        .from("sports_events")
+        .update({ status: "cancelled_or_unpublished" })
+        .eq("source_id", source.id)
+        .eq("status", "scheduled")
+        .gte("start_date", todayStr)
+        .lt("updated_at", cutoffIso);
     }
 
     // Update sync run
@@ -1127,7 +1300,14 @@ Deno.serve(async (req) => {
         
         for (const evt of pageEvents) {
           try {
-            const title = sanitizeText(evt.title);
+            const rawTitle = sanitizeText(evt.title);
+            if (!rawTitle || rawTitle.length < 3) continue;
+            const teams = sanitizeTeamsValue(evt.teams);
+            let title = stripTitleNoise(rawTitle);
+            if (isGenericTitle(title)) {
+              if (teams) title = teams;
+              else continue;
+            }
             if (!title || title.length < 3) continue;
 
             const startDatetime = parseEventDate(evt.date, evt.time);
@@ -1138,20 +1318,21 @@ Deno.serve(async (req) => {
             if (evtDate < new Date(Date.now() - 24 * 60 * 60 * 1000)) continue;
 
             const normalizedTitle = normalizeText(title);
-            const venue = sanitizeText(evt.venue) || "Málaga";
-            const normalizedVenue = normalizeText(venue);
+            const rawVenue = sanitizeText(evt.venue) || "Málaga";
             const city = sanitizeText(evt.city) || "Málaga";
-            const sportCategory = mapSportCategory(evt.sport || "otros", title, evt.competition || "", venue);
+            const sportCategory = mapSportCategory(evt.sport || "otros", title, evt.competition || "", rawVenue);
 
             // Province filter
-            if (!isInMalagaProvince(city, venue, "", "search-discovery")) {
+            if (!isInMalagaProvince(city, rawVenue, "", "search-discovery", title, teams || "")) {
               searchSkippedProvince++;
               continue;
             }
 
+            const venue = canonicalizeVenueName(rawVenue, sportCategory, title, "search-discovery");
+            const normalizedVenue = normalizeText(venue);
+            const startDate = toMadridDate(startDatetime);
             const dedupeKey = await generateDedupeKey(
-              normalizedTitle, normalizedVenue, startDatetime,
-              sportCategory, "search", evt.tickets_url || evt.title || ""
+              canonicalEventIdentity(title, teams, sportCategory, startDate),
             );
 
             const row = {
@@ -1160,9 +1341,9 @@ Deno.serve(async (req) => {
               normalized_title: normalizedTitle,
               sport_category: sportCategory,
               competition: sanitizeText(evt.competition) || null,
-              teams: sanitizeText(evt.teams) || null,
+              teams,
               start_datetime: startDatetime,
-              start_date: toMadridDate(startDatetime),
+              start_date: startDate,
               venue_name: venue,
               normalized_venue: normalizedVenue,
               city,
@@ -1170,6 +1351,7 @@ Deno.serve(async (req) => {
               image_url: sanitizeUrl(evt.image_url) || null,
               price_info: sanitizeText(evt.price_info) || null,
               source_url: page?.url || null,
+              last_seen_at: new Date().toISOString(),
               status: "scheduled",
               is_in_malaga_province: true,
             };

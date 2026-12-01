@@ -101,7 +101,7 @@ const LOW_RES_SPORT_PATH_FRAGMENTS = [
   '/small/',
 ];
 
-function isLowResSportUrl(rawUrl: string): boolean {
+export function isLowResSportUrl(rawUrl: string): boolean {
   let url: URL;
   try {
     url = new URL(rawUrl);

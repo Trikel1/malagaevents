@@ -21,7 +21,7 @@ import { resolvePoint } from '@/lib/venueCoords';
 import { formatMadrid } from '@/lib/madridTime';
 import { hasExplicitTime } from '@/lib/eventTime';
 import { buildEventIcs, icsFileName } from '@/lib/calendarExport';
-import { cleanSportTitle } from '@/lib/sports';
+import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import SEO from '@/components/common/SEO';
 
 const locales: Record<string, Locale> = { es, en: enUS, de, fr, it, pt, ja, zh: zhCN, ru, ar };
@@ -105,7 +105,7 @@ const SportEventDetailPage = () => {
     );
   }
 
-  const title = cleanSportTitle(event.title) || event.title;
+  const title = resolveSportDisplayTitle(event.title, event.teams);
   const start = new Date(event.start_datetime);
   const timed = hasExplicitTime(event.start_datetime);
   const datePattern = i18n.language.toLowerCase().startsWith('es')

@@ -6,7 +6,7 @@ import { MapPin, Clock, Ticket, CalendarDays } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { SportEvent, SportCategory } from '@/types/sports';
-import { cleanSportTitle } from '@/lib/sports';
+import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import { formatMadrid } from '@/lib/madridTime';
 import { hasExplicitTime } from '@/lib/eventTime';
 import { isHighQualitySportImage, resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
@@ -40,7 +40,7 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
 
   const sportCat = event.sport as SportCategory;
   const label = t(`sports.${sportCat}`, event.sport);
-  const cleanTitle = cleanSportTitle(event.teams || event.title) || event.title;
+  const cleanTitle = resolveSportDisplayTitle(event.title, event.teams);
 
   const image = resolveSportImage(event.imageUrl, event.sport);
   const fallbackImage = resolveSportImage(null, event.sport);
