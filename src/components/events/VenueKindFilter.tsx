@@ -229,6 +229,7 @@ export function VenueKindFilter({
   const eligibleKindVenueIds = useMemo(() => {
     if (!openKind || openKind === 'all' || !upcomingAgenda) return [];
     const kinds = KIND_TO_KINDS[openKind];
+    if (kinds === 'all') return [];
     return merged
       .filter((v) => v.id && upcomingAgenda.get(v.id)?.count && venueMatchesKinds(v, kinds))
       .map((v) => v.id!);
