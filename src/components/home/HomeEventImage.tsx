@@ -5,8 +5,8 @@ import { sanitizeEventImageUrl } from '@/lib/eventImageSource';
 import type { Event } from '@/types';
 
 /** Home-only framing; the shared image loader still handles errors and URLs. */
-export default function HomeEventImage({ event, compact = false, priority = false }: {
-  event: Event; compact?: boolean; priority?: boolean;
+export default function HomeEventImage({ event, compact = false, priority = false, badge }: {
+  event: Event; compact?: boolean; priority?: boolean; badge?: string;
 }) {
   const { t } = useTranslation();
   const [portrait, setPortrait] = useState(false);
@@ -21,9 +21,10 @@ export default function HomeEventImage({ event, compact = false, priority = fals
         setPortrait(image.naturalHeight > image.naturalWidth);
       }}>
       <EventImage src={event.image_url} alt={event.title} title={event.title}
-        category={event.category} variant={compact ? 'compact' : 'card'}
-        aspectRatio={compact ? '1/1' : '16/10'} priority={priority} onImageError={handleImageError} />
-      {compact && (failed || !hasPoster) && (
+        category={event.category} variant="card"
+        aspectRatio="16/10" priority={priority} onImageError={handleImageError} />
+      {badge && <span className="home-image-pill">{badge}</span>}
+      {compact && !badge && (failed || !hasPoster) && (
         <figcaption className="home-illustration-label">{t('image.illustrative')}</figcaption>
       )}
     </figure>
