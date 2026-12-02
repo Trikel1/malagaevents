@@ -327,6 +327,13 @@
       "noUpcoming": "لم تُنشر فعاليات قادمة بعد.",
       "alreadyShown": "اقتراحاتك معروضة بالفعل أعلاه.",
       "services": "طرق أخرى لاستكشاف مالقة"
+    },
+    "weekend": {
+      "errorTitle": "تعذر تحميل خطط عطلة نهاية الأسبوع",
+      "errorHelp": "قد تكون مشكلة في الاتصال. حاول مرة أخرى.",
+      "emptyTitle": "لا توجد خطط منشورة لعطلة نهاية الأسبوع بعد",
+      "emptyHelp": "اطلع على الأجندة الكاملة للأيام القادمة.",
+      "emptyCta": "عرض الأجندة كاملة"
     }
   },
   "events": {
@@ -695,7 +702,8 @@
     "voleibol": "كرة الطائرة",
     "rugby": "الركبي",
     "acuaticos": "الرياضات المائية",
-    "artes_marciales": "الفنون القتالية"
+    "artes_marciales": "الفنون القتالية",
+    "municipalitySelectAria": "اختر البلدية"
   },
   "sportsHome": {
     "heroTitle": "الرياضة في مالقة",
@@ -736,7 +744,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "نتائج «{{q}}»",
+    "quick": {
+      "today": "اليوم",
+      "upcoming": "الأيام الـ 14 القادمة",
+      "venues": "المنشآت",
+      "municipalities": "البلديات"
+    },
+    "next": {
+      "badge": "الحدث القادم",
+      "cta": "عرض الحدث",
+      "emptyTitle": "لا يوجد حدث قادم مؤكد بعد",
+      "emptyBody": "ننشر الأنشطة الموثقة فقط. راجع المصادر الرسمية أثناء المزامنة."
+    },
+    "resultsSummary": "{{count}} نتيجة"
   },
   "a11y": {
     "skipToContent": "انتقل إلى المحتوى الرئيسي"

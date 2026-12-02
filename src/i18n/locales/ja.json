@@ -207,7 +207,8 @@
       "provinceHelp": "自治体を選ぶ",
       "selectLabel": "自治体",
       "selectPlaceholder": "自治体を選択…",
-      "go": "プランを見る"
+      "go": "プランを見る",
+      "coverageNote": "市町村ごとの掲載はまだ一部のみです。"
     },
     "culture": {
       "title": "生きた文化",
@@ -317,6 +318,16 @@
       "noMatchHelp": "There are no published events matching your choices. You can browse the full agenda.",
       "browseAll": "Browse the full agenda",
       "starterNote": "今後のプランを幅広く選びました。興味を選ぶと内容を調整します。"
+    },
+    "pilot": {
+      "upcoming": "近日開催"
+    },
+    "weekend": {
+      "errorTitle": "週末の予定を読み込めませんでした",
+      "errorHelp": "接続の問題かもしれません。もう一度お試しください。",
+      "emptyTitle": "今週末の予定はまだ掲載されていません",
+      "emptyHelp": "今後の予定は全体のアジェンダでご確認ください。",
+      "emptyCta": "すべての予定を見る"
     }
   },
   "events": {
@@ -385,7 +396,9 @@
     "ticketsOnSite": "参加方法と空き状況は主催者のサイトでご確認ください。",
     "onlineNote": "オンライン開催：会場はありません。",
     "online": "オンライン",
-    "description": "Description"
+    "description": "Description",
+    "date": "日付",
+    "place": "場所"
   },
   "calendar": {
     "title": "カレンダー",
@@ -638,7 +651,8 @@
     "voleibol": "バレーボール",
     "rugby": "ラグビー",
     "acuaticos": "ウォータースポーツ",
-    "artes_marciales": "格闘技"
+    "artes_marciales": "格闘技",
+    "municipalitySelectAria": "市町村を選択"
   },
   "sportsHome": {
     "heroTitle": "マラガのスポーツ",
@@ -679,7 +693,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "「{{q}}」の結果",
+    "quick": {
+      "today": "今日",
+      "upcoming": "今後14日間",
+      "venues": "施設",
+      "municipalities": "市町村"
+    },
+    "next": {
+      "badge": "次のイベント",
+      "cta": "イベントを見る",
+      "emptyTitle": "確定した次のイベントはまだありません",
+      "emptyBody": "確認済みのアクティビティのみ掲載しています。同期中は公式情報源をご確認ください。"
+    },
+    "resultsSummary": "{{count}}件"
   },
   "a11y": {
     "skipToContent": "メインコンテンツへ移動"

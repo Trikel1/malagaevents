@@ -207,7 +207,8 @@
       "provinceHelp": "Выберите муниципалитет",
       "selectLabel": "Муниципалитет",
       "selectPlaceholder": "Выберите муниципалитет…",
-      "go": "Смотреть планы"
+      "go": "Смотреть планы",
+      "coverageNote": "Охват по муниципалитетам пока неполный."
     },
     "culture": {
       "title": "Живая культура",
@@ -317,6 +318,16 @@
       "noMatchHelp": "There are no published events matching your choices. You can browse the full agenda.",
       "browseAll": "Browse the full agenda",
       "starterNote": "Разнообразная подборка ближайших планов. Выберите интересы — и мы её подстроим."
+    },
+    "pilot": {
+      "upcoming": "Скоро"
+    },
+    "weekend": {
+      "errorTitle": "Не удалось загрузить планы на выходные",
+      "errorHelp": "Возможно, проблема с подключением. Попробуйте ещё раз.",
+      "emptyTitle": "Планов на эти выходные пока нет",
+      "emptyHelp": "Смотрите полную афишу на ближайшие дни.",
+      "emptyCta": "Вся афиша"
     }
   },
   "events": {
@@ -385,7 +396,9 @@
     "ticketsOnSite": "Доступ и наличие мест — на сайте организатора.",
     "onlineNote": "Онлайн-мероприятие: физической площадки нет.",
     "online": "Онлайн",
-    "description": "Описание"
+    "description": "Описание",
+    "date": "Дата",
+    "place": "Место"
   },
   "calendar": {
     "title": "Календарь",
@@ -638,7 +651,8 @@
     "voleibol": "Волейбол",
     "rugby": "Регби",
     "acuaticos": "Водный спорт",
-    "artes_marciales": "Боевые искусства"
+    "artes_marciales": "Боевые искусства",
+    "municipalitySelectAria": "Выбрать муниципалитет"
   },
   "sportsHome": {
     "heroTitle": "Спорт в Малаге",
@@ -679,7 +693,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "Результаты по запросу «{{q}}»",
+    "quick": {
+      "today": "Сегодня",
+      "upcoming": "Ближайшие 14 дней",
+      "venues": "Спортобъекты",
+      "municipalities": "Муниципалитеты"
+    },
+    "next": {
+      "badge": "Ближайшее событие",
+      "cta": "Смотреть событие",
+      "emptyTitle": "Подтверждённых ближайших событий пока нет",
+      "emptyBody": "Мы публикуем только проверенные мероприятия. Пока идёт синхронизация, смотрите официальные источники."
+    },
+    "resultsSummary": "Результатов: {{count}}"
   },
   "a11y": {
     "skipToContent": "Перейти к основному содержанию"

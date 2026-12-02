@@ -207,7 +207,8 @@
       "provinceHelp": "Scegli il tuo comune",
       "selectLabel": "Comune",
       "selectPlaceholder": "Scegli un comune…",
-      "go": "Vedi i piani"
+      "go": "Vedi i piani",
+      "coverageNote": "La copertura per comune è ancora parziale."
     },
     "culture": {
       "title": "Cultura viva",
@@ -317,6 +318,16 @@
       "noMatchHelp": "There are no published events matching your choices. You can browse the full agenda.",
       "browseAll": "Browse the full agenda",
       "starterNote": "Una selezione varia dei prossimi piani. Scegli i tuoi interessi e la adatteremo."
+    },
+    "pilot": {
+      "upcoming": "Prossimamente"
+    },
+    "weekend": {
+      "errorTitle": "Non siamo riusciti a caricare i piani del weekend",
+      "errorHelp": "Potrebbe essere un problema di connessione. Riprova.",
+      "emptyTitle": "Nessun piano pubblicato per questo weekend",
+      "emptyHelp": "Consulta l'agenda completa per i prossimi giorni.",
+      "emptyCta": "Vedi tutta l'agenda"
     }
   },
   "events": {
@@ -385,7 +396,9 @@
     "ticketsOnSite": "Accesso e disponibilità sul sito dell'organizzatore.",
     "onlineNote": "Attività online: non c'è una sede fisica.",
     "online": "Online",
-    "description": "Descrizione"
+    "description": "Descrizione",
+    "date": "Data",
+    "place": "Luogo"
   },
   "calendar": {
     "title": "Calendario",
@@ -638,7 +651,8 @@
     "voleibol": "Pallavolo",
     "rugby": "Rugby",
     "acuaticos": "Sport acquatici",
-    "artes_marciales": "Arti marziali"
+    "artes_marciales": "Arti marziali",
+    "municipalitySelectAria": "Seleziona comune"
   },
   "sportsHome": {
     "heroTitle": "Sport a Málaga",
@@ -679,7 +693,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "Risultati per «{{q}}»",
+    "quick": {
+      "today": "Oggi",
+      "upcoming": "Prossimi 14 giorni",
+      "venues": "Impianti",
+      "municipalities": "Comuni"
+    },
+    "next": {
+      "badge": "Prossimo evento",
+      "cta": "Vedi l'evento",
+      "emptyTitle": "Non c’è ancora un prossimo evento confermato",
+      "emptyBody": "Pubblichiamo solo attività verificate. Consulta le fonti ufficiali mentre sincronizziamo."
+    },
+    "resultsSummary": "{{count}} risultati"
   },
   "a11y": {
     "skipToContent": "Vai al contenuto principale"

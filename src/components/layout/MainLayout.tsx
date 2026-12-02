@@ -31,7 +31,9 @@ const MainLayout = () => {
   const isSportsSection =
     routeKey === 'sports' || (appMode === 'deportes' && SPORTS_ROUTES.includes(routeKey));
 
-  const isEditorialHome = routeKey === 'home' && !isSportsSection;
+  // Both Home modes share the editorial layout; Deportes keeps its own palette
+  // through `.sports-theme` (see the overrides in HomeEditorial.module.css).
+  const isEditorialHome = routeKey === 'home' || routeKey === 'sports';
 
   // Route-change focus management: move focus to the top of the new page so
   // screen-reader and keyboard users are not left at the bottom nav. Skipped on

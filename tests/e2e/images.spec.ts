@@ -101,7 +101,9 @@ for (const scenario of [
       return scenario.transportFailure ? route.abort('failed') : route.fulfill({ status: 403, body: '' });
     });
     await page.goto(scenario.route);
-    await expect(page.getByRole('img', { name: /ilustrativa/ }).first()).toBeVisible();
+    // Deportes no muestra fotos genéricas como si fueran del evento: cae al icono de la disciplina.
+    if (scenario.route === '/sports') await expect(page.locator('.home-sport-icon').first()).toBeVisible();
+    else await expect(page.getByRole('img', { name: /ilustrativa/ }).first()).toBeVisible();
     await expectHealthyImages(page);
     expect(failures).toBeGreaterThan(0);
     await expect(page.locator(`img[src="${scenario.image}"]`)).toHaveCount(0);
@@ -113,7 +115,7 @@ for (const path of ['/', '/events', '/sports']) {
   fixtureTest(`${path}: petición pendiente termina en fallback y no revive al llegar tarde`, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-10-12T08:00:00Z') });
     const deadlineImageSelector = path === '/' ? `.home-featured img[src="${poster}"]` : `img[src="${poster}"]`;
-    const deadlineOwner = path === '/sports' ? 'SportEventCard' : 'EventImage';
+    const deadlineOwner = path === '/sports' ? 'SportsHomeCard' : 'EventImage';
     await page.addInitScript(({ imageSelector, timeout }) => {
       const testWindow = window as Window & { __qaImageDeadlineStacks?: string[] };
       const nativeSetTimeout = window.setTimeout;

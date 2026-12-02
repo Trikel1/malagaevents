@@ -207,7 +207,8 @@
       "provinceHelp": "选择你的城镇",
       "selectLabel": "城镇",
       "selectPlaceholder": "选择城镇…",
-      "go": "查看活动"
+      "go": "查看活动",
+      "coverageNote": "按市镇的覆盖仍不完整。"
     },
     "culture": {
       "title": "活力文化",
@@ -317,6 +318,16 @@
       "noMatchHelp": "There are no published events matching your choices. You can browse the full agenda.",
       "browseAll": "Browse the full agenda",
       "starterNote": "即将举行活动的多样精选。选择你的兴趣，我们会为你调整。"
+    },
+    "pilot": {
+      "upcoming": "即将举行"
+    },
+    "weekend": {
+      "errorTitle": "无法加载周末活动",
+      "errorHelp": "可能是网络连接问题，请重试。",
+      "emptyTitle": "本周末暂无已发布的活动",
+      "emptyHelp": "查看完整日程了解接下来几天的活动。",
+      "emptyCta": "查看完整日程"
     }
   },
   "events": {
@@ -385,7 +396,9 @@
     "ticketsOnSite": "请在主办方网站查看参与方式与名额。",
     "onlineNote": "线上活动：没有实体场地。",
     "online": "线上",
-    "description": "简介"
+    "description": "简介",
+    "date": "日期",
+    "place": "地点"
   },
   "calendar": {
     "title": "日历",
@@ -638,7 +651,8 @@
     "voleibol": "排球",
     "rugby": "橄榄球",
     "acuaticos": "水上运动",
-    "artes_marciales": "武术"
+    "artes_marciales": "武术",
+    "municipalitySelectAria": "选择市镇"
   },
   "sportsHome": {
     "heroTitle": "马拉加体育",
@@ -679,7 +693,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "“{{q}}”的结果",
+    "quick": {
+      "today": "今天",
+      "upcoming": "未来14天",
+      "venues": "场馆",
+      "municipalities": "市镇"
+    },
+    "next": {
+      "badge": "下一场活动",
+      "cta": "查看活动",
+      "emptyTitle": "暂无已确认的下一场活动",
+      "emptyBody": "我们只发布经过核实的活动。同步期间请查看官方来源。"
+    },
+    "resultsSummary": "{{count}} 个结果"
   },
   "a11y": {
     "skipToContent": "跳到主要内容"

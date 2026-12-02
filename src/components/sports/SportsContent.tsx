@@ -1,10 +1,11 @@
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Search, Building2, ChevronRight, CalendarDays, Sparkles,
+  Building2, ChevronRight, CalendarDays, Calendar, Sparkles,
   MapPin, Megaphone, CalendarClock, Trophy, Waves, Trees, Dumbbell,
   Footprints, Zap, Navigation, AlertTriangle, RotateCcw, ArrowRight,
+  Map as MapIcon,
 } from 'lucide-react';
 import { addDays } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
@@ -16,17 +17,24 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import SportEventCard from '@/components/sports/SportEventCard';
+import SportsHomeCard, { SportsHomeImage } from '@/components/sports/SportsHomeCard';
 import SportsVenuesDropdown from '@/components/sports/SportsVenuesDropdown';
 import { useSportsEvents, useSportsVenues } from '@/hooks/useSportsEvents';
+import { useSportsFavoriteIds, useToggleSportsFavorite } from '@/hooks/useSportsFavorites';
 import { useMunicipalities } from '@/hooks/useMunicipalities';
-import { SPORT_IMAGES, type SportImageKey } from '@/lib/sportsDisplay';
+import { useAuthContext } from '@/contexts/AuthContext';
+import { formatEventWhen, hasExplicitTime } from '@/lib/eventTime';
+import { madridDayKey } from '@/lib/madridTime';
+import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
+import { resolveSportImage, sportsPlaceLabel } from '@/lib/sportsDisplay';
 import SportIcon from '@/components/sports/SportIcon';
 import OfficialSourcesPanel from '@/components/sports/OfficialSourcesPanel';
 import SportsAgenda from '@/components/sports/SportsAgenda';
 
 const TIMEZONE = 'Europe/Madrid';
 const MUNICIPALITY_PARAM = 'municipio';
+/** Búsqueda de la cabecera (Index): vive en la URL para compartirla y para que «Volver» la conserve. */
+export const SPORTS_SEARCH_PARAM = 'q';
 
 type TimeFilter = 'today' | 'weekend' | 'upcoming';
 
@@ -58,15 +66,12 @@ interface CategoryTile {
   labelKey: string;
   fallback: string;
   icon: (props: { className?: string }) => JSX.Element;
-  /** Reusable illustration family (never a fake real-match photo). */
-  image: SportImageKey;
   categories: string[];
 }
 
 const CATEGORY_TILES: CategoryTile[] = [
   {
     id: 'futbol',
-    image: 'futbol',
     labelKey: 'sportsHome.cat.futbol',
     fallback: 'Fútbol',
     icon: (p) => <SportIcon sport="futbol" className={p.className} />,
@@ -74,7 +79,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'baloncesto',
-    image: 'baloncesto',
     labelKey: 'sportsHome.cat.baloncesto',
     fallback: 'Baloncesto',
     icon: (p) => <SportIcon sport="baloncesto" className={p.className} />,
@@ -82,7 +86,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'atletismo',
-    image: 'atletismo',
     labelKey: 'sportsHome.cat.atletismo',
     fallback: 'Atletismo',
     icon: (p) => <Footprints className={p.className} aria-hidden="true" />,
@@ -90,7 +93,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'natacion',
-    image: 'acuaticos',
     labelKey: 'sportsHome.cat.natacion',
     fallback: 'Natación',
     icon: (p) => <Waves className={p.className} aria-hidden="true" />,
@@ -98,7 +100,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'padel_tenis',
-    image: 'raqueta',
     labelKey: 'sportsHome.cat.padelTenis',
     fallback: 'Pádel y tenis',
     icon: (p) => <Trophy className={p.className} aria-hidden="true" />,
@@ -106,7 +107,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'raqueta',
-    image: 'raqueta',
     labelKey: 'sportsHome.cat.raqueta',
     fallback: 'Deportes de raqueta',
     icon: (p) => <Zap className={p.className} aria-hidden="true" />,
@@ -114,7 +114,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'aire_libre',
-    image: 'ciclismo',
     labelKey: 'sportsHome.cat.aireLibre',
     fallback: 'Actividades al aire libre',
     icon: (p) => <Trees className={p.className} aria-hidden="true" />,
@@ -122,7 +121,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
   {
     id: 'otros',
-    image: 'otros',
     labelKey: 'sportsHome.cat.otros',
     fallback: 'Otros deportes',
     icon: (p) => <Dumbbell className={p.className} aria-hidden="true" />,
@@ -145,12 +143,26 @@ const SportsContent = () => {
       return next;
     }, { replace: true, preventScrollReset: true });
   }, [setSearchParams]);
-  const [searchQ, setSearchQ] = useState('');
-  const [searchDraft, setSearchDraft] = useState('');
+  const searchQ = searchParams.get(SPORTS_SEARCH_PARAM)?.trim() ?? '';
   const resultsRef = useRef<HTMLDivElement>(null);
   const municipalityRef = useRef<HTMLDivElement>(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuthContext();
+  const { data: favoriteIds = [] } = useSportsFavoriteIds();
+  const toggleFavorite = useToggleSportsFavorite();
+  const handleToggleFavorite = (eventId: string) => {
+    if (!isAuthenticated) {
+      navigate('/auth');
+      return;
+    }
+    toggleFavorite.mutate({ eventId, isFavorite: favoriteIds.includes(eventId) });
+  };
+
+  // Una búsqueda nueva desde la cabecera lleva a los resultados.
+  useEffect(() => {
+    if (searchQ) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [searchQ]);
 
   const { data: allVenues = [] } = useSportsVenues();
   const { data: municipalities = [] } = useMunicipalities();
@@ -240,22 +252,14 @@ const SportsContent = () => {
     setTimeout(scrollToResults, 60);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSearchQ(searchDraft);
-    setTimeout(scrollToResults, 60);
-  };
-
   // -------------------------------------------------------------------------
   // Reusable UI
   // -------------------------------------------------------------------------
   const renderEmpty = (msg: string) => (
-    <Card className="bg-sportsx-surface border-dashed border-sportsx-line">
-      <CardContent className="py-8 text-center text-muted-foreground">
-        <CalendarClock className="h-10 w-10 mx-auto mb-2 text-sportsx-accent" aria-hidden="true" />
-        <p className="text-sm">{msg}</p>
-      </CardContent>
-    </Card>
+    <div className="home-notice text-center">
+      <CalendarClock className="h-10 w-10 mx-auto mb-2 text-sportsx-accent" aria-hidden="true" />
+      <p className="text-sm text-muted-foreground">{msg}</p>
+    </div>
   );
 
   const surfaceBtn =
@@ -265,7 +269,7 @@ const SportsContent = () => {
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ' +
     'focus-visible:ring-offset-background';
 
-  // 2×2 quick access grid.
+  // Mismos accesos en píldora que la portada de Eventos.
   const quickAccess: {
     key: string;
     icon: typeof Sparkles;
@@ -273,32 +277,12 @@ const SportsContent = () => {
     onClick: () => void;
     active?: boolean;
   }[] = [
-    {
-      key: 'today',
-      icon: Sparkles,
-      label: t('sportsHome.quick.today', 'Hoy'),
-      onClick: () => handleQuickAction('today'),
-      active: timeFilter === 'today',
-    },
-    {
-      key: 'upcoming',
-      icon: CalendarDays,
-      label: t('sportsHome.quick.upcoming', 'Próximos 14 días'),
-      onClick: () => handleQuickAction('upcoming'),
-      active: timeFilter === 'upcoming',
-    },
-    {
-      key: 'venues',
-      icon: Building2,
-      label: t('sportsHome.quick.venues', 'Instalaciones'),
-      onClick: () => navigate('/venues'),
-    },
-    {
-      key: 'municipalities',
-      icon: MapPin,
-      label: t('sportsHome.quick.municipalities', 'Municipios'),
-      onClick: () => scrollTo(municipalityRef),
-    },
+    { key: 'today', icon: Sparkles, label: t('sportsHome.quick.today', 'Hoy'), onClick: () => handleQuickAction('today'), active: timeFilter === 'today' },
+    { key: 'weekend', icon: Calendar, label: t('home.quickActions.weekend', 'Este finde'), onClick: () => handleQuickAction('weekend'), active: timeFilter === 'weekend' },
+    { key: 'upcoming', icon: CalendarDays, label: t('sportsHome.quick.upcoming', 'Próximos 14 días'), onClick: () => handleQuickAction('upcoming'), active: timeFilter === 'upcoming' },
+    { key: 'venues', icon: Building2, label: t('sportsHome.quick.venues', 'Instalaciones'), onClick: () => navigate('/venues') },
+    { key: 'municipalities', icon: MapPin, label: t('sportsHome.quick.municipalities', 'Municipios'), onClick: () => scrollTo(municipalityRef) },
+    { key: 'map', icon: MapIcon, label: t('home.quickActions.map', 'Mapa'), onClick: () => navigate('/map') },
   ];
 
   const summaryStats = [
@@ -319,160 +303,92 @@ const SportsContent = () => {
     },
   ];
 
-  const formatEventDate = (iso: string) =>
-    formatInTimeZone(new Date(iso), TIMEZONE, "d MMM · HH:mm'h'");
+  // Id del destacado cuya foto se descartó: la tarjeta pasa a una sola columna.
+  const [featuredImageFailedId, setFeaturedImageFailedId] = useState<string | null>(null);
+  const nextWhen = nextEvent ? formatEventWhen(nextEvent.start_at, i18n.language, t('events.timeTBC')) : '';
+  const nextDateTime = nextEvent
+    ? hasExplicitTime(nextEvent.start_at) ? nextEvent.start_at : madridDayKey(new Date(nextEvent.start_at))
+    : undefined;
+  const nextPlace = nextEvent ? sportsPlaceLabel(nextEvent.venue, nextEvent.city) : '';
 
   return (
-    <div className="relative space-y-5 pt-1 pb-4">
-      {/* Compact 48px search bar */}
-      <form
-        onSubmit={handleSearchSubmit}
-        role="search"
-        aria-label={t('sportsHome.searchAria', 'Buscar deportes, instalaciones o municipios')}
-        className="flex items-center gap-2 h-12 px-3 rounded-2xl border border-sportsx-line bg-sportsx-surface"
-      >
-        <Search className="h-5 w-5 text-sportsx-accent shrink-0" aria-hidden="true" />
-        <input
-          type="search"
-          value={searchDraft}
-          onChange={(e) => setSearchDraft(e.target.value)}
-          placeholder={t('sportsHome.searchPlaceholder', 'Busca un deporte, instalación o municipio')}
-          className="flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-muted-foreground"
-          aria-label={t('sportsHome.searchAria', 'Buscar deportes, instalaciones o municipios')}
-        />
-        {searchDraft && (
-          <button
-            type="button"
-            onClick={() => { setSearchDraft(''); setSearchQ(''); }}
-            className="text-xs font-semibold text-sportsx-accent hover:underline h-9 px-2"
-          >
-            {t('common.clear', 'Limpiar')}
+    <>
+      <section aria-label={t('sportsHome.quickAria', 'Accesos rápidos')} className="home-intents">
+        {quickAccess.map((q) => (
+          <button key={q.key} type="button" onClick={q.onClick} aria-pressed={q.active} className="home-intent liquid-press">
+            <q.icon size={18} aria-hidden="true" />
+            <span>{q.label}</span>
           </button>
-        )}
-        <Button
-          type="submit"
-          size="sm"
-          className="h-9 px-3 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          {t('common.search', 'Buscar')}
-        </Button>
-      </form>
+        ))}
+      </section>
 
-      {/* Próximo evento destacado */}
-      <section aria-label={t('sportsHome.next.aria', 'Próximo evento deportivo')}>
-        {isLoading ? (
-          <Skeleton className="h-[148px] w-full rounded-2xl bg-sportsx-surface" />
-        ) : nextEvent ? (
-          <article className="rounded-2xl border border-sportsx-line bg-sportsx-elevated p-4">
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <Badge className="bg-primary text-primary-foreground border-0 gap-1">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {t('sportsHome.next.badge', 'Próximo evento')}
-              </Badge>
-              <span className="text-xs font-semibold text-sportsx-accent">
-                {formatEventDate(nextEvent.start_at)}
+      {/* Próximo evento destacado: misma tarjeta editorial que Eventos */}
+      {isLoading ? (
+        <div role="status" aria-label={t('common.loading')} className="home-notice">
+          <div aria-hidden className="h-40 rounded-xl bg-muted animate-pulse motion-reduce:animate-none" />
+        </div>
+      ) : nextEvent ? (
+        <section className="home-featured" aria-labelledby="sports-featured-title">
+          <Link
+            to={`/sports/${nextEvent.id}`}
+            className="home-featured-link"
+            data-image={!resolveSportImage(nextEvent.imageUrl, nextEvent.sport).illustrative && featuredImageFailedId !== nextEvent.id}
+          >
+            <SportsHomeImage event={nextEvent} onUnavailable={() => setFeaturedImageFailedId(nextEvent.id)} />
+            <div className="home-featured-content">
+              <p className="home-category">
+                {nextEvent.start_at.slice(0, 10) === todayDate
+                  ? t('home.featured.badgeToday', 'Hoy')
+                  : t('sportsHome.next.badge', 'Próximo evento')}
+              </p>
+              <h2 id="sports-featured-title">{resolveSportDisplayTitle(nextEvent.title, nextEvent.teams)}</h2>
+              <dl className="home-event-meta">
+                <div>
+                  <dt className="sr-only">{t('eventDetail.date')}</dt>
+                  <dd><time dateTime={nextDateTime}>{nextWhen || t('events.timeTBC')}</time></dd>
+                </div>
+                {nextPlace && (
+                  <div><dt className="sr-only">{t('eventDetail.place')}</dt><dd>{nextPlace}</dd></div>
+                )}
+                <div>
+                  <dt className="sr-only">{t('sports.title', 'Deportes')}</dt>
+                  <dd className="inline-flex items-center gap-1.5">
+                    <SportIcon sport={nextEvent.sport} className="h-4 w-4" />
+                    {t(`sports.${nextEvent.sport}`, nextEvent.sport)}
+                  </dd>
+                </div>
+              </dl>
+              <span className="home-featured-action">
+                {t('sportsHome.next.cta', 'Ver evento')}
+                <ArrowRight size={18} className="home-arrow" aria-hidden="true" />
               </span>
             </div>
-            <h2 className="text-lg font-bold leading-tight text-foreground">
-              {nextEvent.title}
-            </h2>
-            <p className="mt-1.5 text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
-              {nextEvent.sport && (
-                <span className="inline-flex items-center gap-1">
-                  <SportIcon sport={nextEvent.sport} className="h-3.5 w-3.5" />
-                  {t(`sports.${nextEvent.sport}`, nextEvent.sport)}
-                </span>
-              )}
-              {nextEvent.city && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  {nextEvent.city}
-                </span>
-              )}
-              {nextEvent.venue && (
-                <span className="inline-flex items-center gap-1">
-                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  {nextEvent.venue}
-                </span>
-              )}
-            </p>
-            <Button
-              onClick={scrollToResults}
-              className="mt-3 min-h-11 w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
-            >
-              {t('sportsHome.next.cta', 'Ver evento')}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
+          </Link>
+        </section>
+      ) : (
+        <section className="home-notice" aria-labelledby="sports-featured-empty">
+          <h2 id="sports-featured-empty" className="home-section-title">
+            {t('sportsHome.next.emptyTitle', 'Todavía no hay un próximo evento confirmado')}
+          </h2>
+          <p className="home-note">
+            {t('sportsHome.next.emptyBody', 'Solo publicamos actividades verificadas. Consulta las fuentes oficiales mientras sincronizamos.')}
+          </p>
+        </section>
+      )}
 
-          </article>
-        ) : (
-          <article className="rounded-2xl border border-dashed border-sportsx-line bg-sportsx-surface p-4">
-            <h2 className="text-base font-semibold text-foreground">
-              {t('sportsHome.next.emptyTitle', 'Todavía no hay un próximo evento confirmado')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t(
-                'sportsHome.next.emptyBody',
-                'Solo publicamos actividades verificadas. Consulta las fuentes oficiales mientras sincronizamos.',
-              )}
-            </p>
-            <p className="mt-3 text-sm font-semibold text-sportsx-info">
-              {t('sportsHome.next.verifiedSources', 'Fuentes oficiales verificadas')}
-            </p>
-          </article>
-        )}
-      </section>
-
-      {/* Accesos rápidos 2×2 */}
-      <section aria-label={t('sportsHome.quickAria', 'Accesos rápidos')}>
-        <div className="grid grid-cols-2 gap-2.5">
-          {quickAccess.map((q) => (
-            <button
-              key={q.key}
-              type="button"
-              onClick={q.onClick}
-              aria-pressed={q.active}
-              className={cn(
-                'flex items-center gap-2.5 rounded-2xl px-3 min-h-[64px] text-left',
-                q.active
-                  ? 'bg-primary text-primary-foreground border border-primary'
-                  : surfaceBtn,
-              )}
-            >
-              <span
-                className={cn(
-                  'h-9 w-9 rounded-xl flex items-center justify-center shrink-0',
-                  q.active ? 'bg-primary-foreground/15' : 'bg-sportsx-elevated',
-                )}
-              >
-                <q.icon
-                  className={cn('h-[18px] w-[18px]', q.active ? '' : 'text-sportsx-accent')}
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="text-[13px] font-semibold leading-tight">{q.label}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Explora por deporte */}
-      <section aria-label={t('sportsHome.categoriesAria', 'Categorías deportivas')}>
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-lg font-semibold tracking-tight">
+      {/* Explora por deporte: píldoras con icono, sin fotos genéricas */}
+      <section aria-labelledby="sports-categories-title">
+        <div className="home-section-header">
+          <h2 id="sports-categories-title" className="home-section-title">
             {t('sportsHome.categoriesTitle', 'Explora por deporte')}
           </h2>
           {selectedTile !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setSelectedTile('all')}
-              className="text-xs font-semibold text-sportsx-accent hover:underline min-h-9 px-1"
-            >
+            <Button variant="ghost" className="home-section-action" onClick={() => setSelectedTile('all')}>
               {t('sportsHome.clearCategory', 'Ver todos')}
-            </button>
+            </Button>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="home-intents">
           {CATEGORY_TILES.map((tile) => {
             const active = selectedTile === tile.id;
             return (
@@ -484,31 +400,10 @@ const SportsContent = () => {
                   setSelectedTile(active ? 'all' : tile.id);
                   setTimeout(scrollToResults, 60);
                 }}
-                className={cn(
-                  'group overflow-hidden rounded-2xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  active ? 'border-2 border-primary' : 'border border-sportsx-line',
-                )}
+                className="home-intent liquid-press"
               >
-                <span className="relative block">
-                  <img
-                    src={SPORT_IMAGES[tile.image]}
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    width={1088}
-                    height={608}
-                    className="h-24 w-full object-cover"
-                  />
-                </span>
-                <span className={cn(
-                  'flex items-center gap-2 px-3 py-2.5 min-h-[52px]',
-                  active ? 'bg-primary text-primary-foreground' : 'bg-sportsx-surface',
-                )}>
-                  <tile.icon className="h-[18px] w-[18px] shrink-0" />
-                  <span className="text-[13px] font-semibold leading-tight">
-                    {t(tile.labelKey, tile.fallback)}
-                  </span>
-                </span>
+                <tile.icon className="h-[18px] w-[18px]" />
+                <span>{t(tile.labelKey, tile.fallback)}</span>
               </button>
             );
           })}
@@ -516,13 +411,15 @@ const SportsContent = () => {
       </section>
 
       {/* Desktop: dos columnas a partir de 1024px */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start space-y-5 lg:space-y-0">
-        <div className="space-y-5">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:items-start space-y-8 lg:space-y-0">
+        <div className="space-y-8">
           {/* Por municipio */}
           <section ref={municipalityRef} aria-label={t('sports.exploreByMunicipality', 'Explorar por municipio')}>
-            <h2 className="text-lg font-semibold tracking-tight mb-3">
-              {t('sports.exploreByMunicipality', 'Explorar por municipio')}
-            </h2>
+            <div className="home-section-header">
+              <h2 className="home-section-title">
+                {t('sports.exploreByMunicipality', 'Explorar por municipio')}
+              </h2>
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <Select
                 value={selectedMunicipality}
@@ -530,7 +427,7 @@ const SportsContent = () => {
               >
                 <SelectTrigger
                   aria-label={t('sports.municipalitySelectAria', 'Seleccionar municipio')}
-                  className="h-11 w-full sm:w-[260px] bg-sportsx-surface border-sportsx-line"
+                  className="h-12 w-full sm:w-[300px] rounded-full px-4 bg-sportsx-surface border-sportsx-line"
                 >
                   <SelectValue placeholder={t('sports.all', 'Todos')} />
                 </SelectTrigger>
@@ -551,8 +448,8 @@ const SportsContent = () => {
 
           {/* Próximos eventos */}
           <section ref={resultsRef}>
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <h2 className="text-lg font-semibold mr-auto">
+            <div className="home-section-header">
+              <h2 className="home-section-title">
                 {t('sports.upcomingEvents', 'Próximos eventos deportivos')}
               </h2>
               <SportsVenuesDropdown
@@ -560,11 +457,27 @@ const SportsContent = () => {
                 onSelectionChange={setSelectedVenueNames}
               />
             </div>
+            {searchQ && (
+              <p className="home-note flex flex-wrap items-center gap-2" aria-live="polite">
+                <span>{t('sportsHome.searchingFor', 'Resultados para «{{q}}»', { q: searchQ })}</span>
+                <Button
+                  variant="ghost"
+                  className="home-section-action"
+                  onClick={() => setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    next.delete(SPORTS_SEARCH_PARAM);
+                    return next;
+                  }, { replace: true, preventScrollReset: true })}
+                >
+                  {t('common.clear', 'Limpiar')}
+                </Button>
+              </p>
+            )}
 
             {isLoading ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div role="status" aria-label={t('common.loading')} className="home-compact-grid">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-40 w-full rounded-2xl bg-sportsx-surface" />
+                  <Skeleton key={i} className="h-32 w-full rounded-2xl bg-sportsx-surface" />
                 ))}
               </div>
             ) : isError ? (
@@ -583,9 +496,10 @@ const SportsContent = () => {
                 </CardContent>
               </Card>
             ) : events.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="home-compact-grid">
                 {events.map((event) => (
-                  <SportEventCard key={event.id} event={event} />
+                  <SportsHomeCard key={event.id} event={event} compact
+                    isFavorite={favoriteIds.includes(event.id)} onToggleFavorite={handleToggleFavorite} />
                 ))}
               </div>
             ) : (
@@ -596,21 +510,21 @@ const SportsContent = () => {
           {/* Hoy / fin de semana destacados */}
           {timeFilter !== 'today' && todayEvents.length > 0 && (
             <section>
-              <div className="flex justify-between items-center mb-3">
-                <h2 className="text-lg font-semibold">{t('sports.todayInSport', 'Hoy en deporte')}</h2>
+              <div className="home-section-header">
+                <h2 className="home-section-title">{t('sports.todayInSport', 'Hoy en deporte')}</h2>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="text-sportsx-accent gap-1 min-h-11"
+                  className="home-section-action gap-1"
                   onClick={() => handleQuickAction('today')}
                 >
                   {t('common.seeAll')}
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="home-compact-grid">
                 {todayEvents.slice(0, 4).map((event) => (
-                  <SportEventCard key={event.id} event={event} />
+                  <SportsHomeCard key={event.id} event={event} compact
+                    isFavorite={favoriteIds.includes(event.id)} onToggleFavorite={handleToggleFavorite} />
                 ))}
               </div>
             </section>
@@ -618,21 +532,21 @@ const SportsContent = () => {
 
           {timeFilter !== 'weekend' && weekendEvents.length > 0 && (
             <section>
-              <div className="flex justify-between items-center mb-3">
-                <h2 className="text-lg font-semibold">{t('sports.weekendSport', 'Deporte este finde')}</h2>
+              <div className="home-section-header">
+                <h2 className="home-section-title">{t('sports.weekendSport', 'Deporte este finde')}</h2>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="text-sportsx-accent gap-1 min-h-11"
+                  className="home-section-action gap-1"
                   onClick={() => handleQuickAction('weekend')}
                 >
                   {t('common.seeAll')}
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="home-compact-grid">
                 {weekendEvents.slice(0, 4).map((event) => (
-                  <SportEventCard key={event.id} event={event} />
+                  <SportsHomeCard key={event.id} event={event} compact
+                    isFavorite={favoriteIds.includes(event.id)} onToggleFavorite={handleToggleFavorite} />
                 ))}
               </div>
             </section>
@@ -640,7 +554,7 @@ const SportsContent = () => {
         </div>
 
         {/* Columna lateral en escritorio */}
-        <aside className="space-y-5">
+        <aside className="space-y-8">
           {/* Resumen de actividad */}
           <section aria-label={t('sportsHome.summaryAria', 'Resumen de actividad')}>
             <div className="grid grid-cols-3 gap-2 rounded-2xl border border-sportsx-line bg-sportsx-surface p-3">
@@ -689,12 +603,11 @@ const SportsContent = () => {
 
           {/* Recintos destacados */}
           <section>
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-semibold">{t('sports.venuesTitle', 'Recintos deportivos')}</h2>
+            <div className="home-section-header">
+              <h2 className="home-section-title">{t('sports.venuesTitle', 'Recintos deportivos')}</h2>
               <Button
                 variant="ghost"
-                size="sm"
-                className="text-sportsx-accent gap-1 min-h-11"
+                className="home-section-action gap-1"
                 onClick={() => navigate('/venues')}
               >
                 {t('common.seeAll')}
@@ -767,7 +680,7 @@ const SportsContent = () => {
           </CardContent>
         </Card>
       </section>
-    </div>
+    </>
   );
 };
 
