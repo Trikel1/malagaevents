@@ -252,6 +252,8 @@ const TEAM_SCHEDULE_SOURCES = new Set([
 const LOCAL_CLUB_TOKENS = [
   "malaga cf", "malaga club de futbol", "unicaja baloncesto", "unicaja mijas", "unicaja",
   "rincon fertilidad", "costa del sol malaga", "marbella fc",
+  "antequera cf", "juventud torremolinos", "cd estepona", "atletico malagueno",
+  "malaga cf femenino",
 ];
 
 const PREFIX_NOISE_RE =
@@ -460,6 +462,12 @@ function toMadridDate(isoString: string): string {
 function parseEventDate(dateStr: string, timeStr?: string): string | null {
   if (!dateStr) return null;
 
+  // Preserve exact ISO 8601 timestamps with explicit offset / Z (e.g. JSON-LD or Next.js data)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(dateStr.trim())) {
+    const parsed = new Date(dateStr.trim());
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+  }
+
   const isoMatch = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (isoMatch) {
     const time = timeStr?.match(/(\d{2}):(\d{2})/);
@@ -543,6 +551,76 @@ function cleanSportTitle(raw: string | null | undefined): string {
 }
 
 /** Infer the canonical Málaga-province municipality from address/venue/city. */
+const SUB_LOCALITY_TO_MUNICIPALITY: ReadonlyArray<[string, string]> = [
+  ["estadio la rosaleda", "Málaga"],
+  ["la rosaleda", "Málaga"],
+  ["martin carpena", "Málaga"],
+  ["ciudad deportiva de carranque", "Málaga"],
+  ["carranque", "Málaga"],
+  ["la malagueta", "Málaga"],
+  ["puerto de la torre", "Málaga"],
+  ["campanillas", "Málaga"],
+  ["pedregalejo", "Málaga"],
+  ["teatinos", "Málaga"],
+  ["churriana", "Málaga"],
+  ["el palo", "Málaga"],
+  ["huelin", "Málaga"],
+  ["san pedro de alcantara", "Marbella"],
+  ["san pedro alcantara", "Marbella"],
+  ["nueva andalucia", "Marbella"],
+  ["puerto banus", "Marbella"],
+  ["marbella football center", "Marbella"],
+  ["antonio lorenzo cuevas", "Marbella"],
+  ["arroyo de la miel", "Benalmádena"],
+  ["la cala de mijas", "Mijas"],
+  ["cala de mijas", "Mijas"],
+  ["riviera del sol", "Mijas"],
+  ["las lagunas", "Mijas"],
+  ["calahonda", "Mijas"],
+  ["torre del mar", "Vélez-Málaga"],
+  ["vivar tellez", "Vélez-Málaga"],
+  ["benajarafe", "Vélez-Málaga"],
+  ["almayate", "Vélez-Málaga"],
+  ["chilches", "Vélez-Málaga"],
+  ["cajiz", "Vélez-Málaga"],
+  ["la cala del moral", "Rincón de la Victoria"],
+  ["benagalbon", "Rincón de la Victoria"],
+  ["san luis de sabinillas", "Manilva"],
+  ["sabinillas", "Manilva"],
+  ["cancelada", "Estepona"],
+  ["francisco munoz perez", "Estepona"],
+  ["estacion de cartama", "Cártama"],
+  ["el mauli", "Antequera"],
+  ["el pozuelo", "Torremolinos"],
+  ["municipal elola", "Fuengirola"],
+];
+
+const CANONICAL_MUNICIPALITY_ACCENTS: Record<string, string> = {
+  malaga: "Málaga",
+  "velez malaga": "Vélez-Málaga",
+  "velez-malaga": "Vélez-Málaga",
+  "rincon de la victoria": "Rincón de la Victoria",
+  benalmadena: "Benalmádena",
+  "alhaurin de la torre": "Alhaurín de la Torre",
+  "alhaurin el grande": "Alhaurín el Grande",
+  coin: "Coín",
+  cartama: "Cártama",
+  alora: "Álora",
+  almogia: "Almogía",
+  ojen: "Ojén",
+  benahavis: "Benahavís",
+  istan: "Istán",
+  "canete la real": "Cañete la Real",
+  totalan: "Totalán",
+  competa: "Cómpeta",
+  gaucin: "Gaucín",
+  juzcar: "Júzcar",
+  farajan: "Faraján",
+  benalauria: "Benalauría",
+  "villanueva de la concepcion": "Villanueva de la Concepción",
+  "valle de abdalajis": "Valle de Abdalajís",
+};
+
 function inferMunicipality(
   city: string,
   venue: string,
@@ -551,9 +629,13 @@ function inferMunicipality(
   const haystacks = [address, venue, city].map((s) => normalizeText(s || ""));
   for (const text of haystacks) {
     if (!text) continue;
+    for (const [needle, canonical] of SUB_LOCALITY_TO_MUNICIPALITY) {
+      if (text.includes(needle)) return canonical;
+    }
     for (const muni of MALAGA_PROVINCE_MUNICIPALITIES) {
       // Prefer multi-word municipality matches first (more specific)
       if (muni.length > 4 && text.includes(muni)) {
+        if (CANONICAL_MUNICIPALITY_ACCENTS[muni]) return CANONICAL_MUNICIPALITY_ACCENTS[muni];
         // Title-case canonical name
         return muni
           .split(" ")
@@ -578,6 +660,13 @@ function sanitizeText(text: string | null | undefined): string {
     .trim();
 }
 
+function sanitizePriceInfo(raw: string | null | undefined): string | null {
+  const v = sanitizeText(raw);
+  if (!v || /^[-–—\s]+$/.test(v)) return null;
+  if (/^(movistar|dazn|laliga\s*tv|gol\s*play|rtve|teledeporte|eurosport|tbd|tba|n\/a)/i.test(v)) return null;
+  return v;
+}
+
 function sanitizeUrl(url: string | null | undefined): string {
   if (!url) return "";
   try {
@@ -592,6 +681,128 @@ function sanitizeUrl(url: string | null | undefined): string {
 // ============================================================================
 // JINA READER + AI EXTRACTION (Primary) & FIRECRAWL (Fallback)
 // ============================================================================
+
+/**
+ * Fast deterministic structured extractors for official Málaga CF schedule pages
+ * (LaLiga JSON-LD SportsEvent & malagacf.com/partidos Next.js __NEXT_DATA__).
+ * Falls back to Jina + AI automatically if the page format changes.
+ */
+async function scrapeStructuredFootball(
+  slug: string,
+  url: string,
+): Promise<{ success: boolean; events?: any[]; error?: string }> {
+  if (slug !== "laliga-malaga" && slug !== "malagacf") {
+    return { success: false };
+  }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; MalagaConnectSportsBot/1.0)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
+    const html = await res.text();
+    const nowMs = Date.now() - 4 * 3600_000;
+    const events: any[] = [];
+
+    if (slug === "laliga-malaga") {
+      const re = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(html))) {
+        try {
+          const parsed = JSON.parse(m[1].trim());
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          for (const item of list) {
+            if (!item || typeof item !== "object") continue;
+            const t = String(item["@type"] || "").toLowerCase();
+            if (t !== "sportsevent" && t !== "event") continue;
+            const startDate = typeof item.startDate === "string" ? item.startDate : "";
+            if (!startDate || Number.isNaN(Date.parse(startDate)) || Date.parse(startDate) < nowMs) continue;
+            const home = String(item.homeTeam?.name || "").trim();
+            const away = String(item.awayTeam?.name || "").trim();
+            const cleanName = String(item.name || "").replace(/^[\p{Emoji}\p{Extended_Pictographic}\uFE0F\s]+/gu, "").trim();
+            const title = home && away ? `${home} vs ${away}` : cleanName;
+            if (!title) continue;
+            const loc = item.location || {};
+            const addr = typeof loc.address === "string"
+              ? loc.address
+              : (loc.address?.streetAddress || "");
+            const comp = /copa-del-rey/i.test(String(item.url || ""))
+              ? "Copa del Rey"
+              : /hypermotion/i.test(String(item.url || ""))
+              ? "LALIGA HYPERMOTION"
+              : "LALIGA EA SPORTS";
+            events.push({
+              title,
+              teams: home && away ? `${home} vs ${away}` : title,
+              date: startDate,
+              venue: String(loc.name || "").trim(),
+              address: String(addr || "").trim(),
+              city: /rosaleda|m[aá]laga/i.test(`${loc.name || ""} ${addr}`) ? "Málaga" : "",
+              competition: comp,
+              sport: "futbol",
+              tickets_url: typeof item.url === "string" ? item.url : undefined,
+            });
+          }
+        } catch { /* skip invalid block */ }
+      }
+    } else if (slug === "malagacf") {
+      const nextMatch = html.match(/<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+      if (nextMatch) {
+        const nextData = JSON.parse(nextMatch[1]);
+        const collect = (node: unknown) => {
+          if (!node || typeof node !== "object") return;
+          if (Array.isArray(node)) {
+            for (const el of node) collect(el);
+            return;
+          }
+          const obj = node as Record<string, any>;
+          if (obj.homeTeam && obj.awayTeam && (obj.time || obj.date)) {
+            const rawTime = typeof obj.time === "string" && obj.time.trim() ? obj.time.trim() : "";
+            const rawDate = typeof obj.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.date.trim())
+              ? `${obj.date.trim()}T00:00:00Z`
+              : String(obj.date || "");
+            const dt = rawTime || rawDate;
+            if (dt && !Number.isNaN(Date.parse(dt)) && Date.parse(dt) >= nowMs) {
+              const home = String(obj.homeTeam?.shortName || obj.homeTeam?.name || "").trim();
+              const away = String(obj.awayTeam?.shortName || obj.awayTeam?.name || "").trim();
+              const venue = String(obj.venue?.name || obj.venueName || "").trim();
+              const ticketBtn = Array.isArray(obj.ticketing?.buttons) ? obj.ticketing.buttons[0] : null;
+              const ticketUrl = typeof ticketBtn?.buttonUrl === "string" ? ticketBtn.buttonUrl : undefined;
+              if (home && away) {
+                events.push({
+                  title: `${home} vs ${away}`,
+                  teams: `${home} vs ${away}`,
+                  date: dt,
+                  venue,
+                  city: /rosaleda/i.test(venue) ? "Málaga" : "",
+                  address: /rosaleda/i.test(venue) ? "Paseo Martiricos, s/n, 29011 Málaga" : "",
+                  competition: String(obj.competition?.name || "LALIGA").trim(),
+                  sport: "futbol",
+                  tickets_url: ticketUrl,
+                });
+              }
+            }
+            return;
+          }
+          for (const v of Object.values(obj)) collect(v);
+        };
+        collect(nextData?.props?.pageProps);
+      }
+    }
+
+    return events.length > 0 ? { success: true, events } : { success: false, error: "No structured matches found" };
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 /** Step 1: Fetch page content as markdown via Jina Reader (handles JS-heavy SPAs) */
 async function fetchWithJina(
@@ -992,8 +1203,16 @@ Deno.serve(async (req) => {
       let urlEvents: any[] = [];
       let urlError: string | undefined;
 
+      // Fast deterministic structured parser for official football schedule pages
+      if (urlIdx === 0 && (source.slug === "laliga-malaga" || source.slug === "malagacf")) {
+        const direct = await scrapeStructuredFootball(source.slug, url);
+        if (direct.success && direct.events?.length) {
+          urlEvents = direct.events;
+        }
+      }
+
       // Primary: Jina Reader + AI extraction
-      if (lovableApiKey) {
+      if (urlEvents.length === 0 && lovableApiKey) {
         const jinaResult = await scrapeWithJinaAndAI(url, prompt, lovableApiKey);
         if (jinaResult.success && jinaResult.events?.length) {
           urlEvents = jinaResult.events;
@@ -1121,7 +1340,16 @@ Deno.serve(async (req) => {
         const venue = canonicalizeVenueName(rawVenue, sportCategory, title, source.slug);
         const normalizedVenue = normalizeText(venue);
         const inferred = inferMunicipality(rawCity, venue, address);
-        const city = inferred || rawCity;
+        const isRosaleda = venue === "Estadio La Rosaleda";
+        const isCarpena = venue === "Palacio de Deportes José María Martín Carpena";
+        const city = isRosaleda || isCarpena ? "Málaga" : (inferred || rawCity);
+        const finalAddress =
+          address ||
+          (isRosaleda
+            ? "Paseo Martiricos, s/n, 29011 Málaga"
+            : isCarpena
+            ? "Calle Miguel Mérida Nicolich, 2, 29004 Málaga"
+            : "");
         const startDate = toMadridDate(startDatetime);
         const identity = canonicalEventIdentity(title, teams, sportCategory, startDate);
         const dedupeKey = await generateDedupeKey(identity);
@@ -1138,14 +1366,15 @@ Deno.serve(async (req) => {
           venue_name: venue,
           normalized_venue: normalizedVenue,
           city,
-          address: address || null,
+          address: finalAddress || null,
           tickets_url: sanitizeUrl(evt.tickets_url) || null,
           image_url: sanitizeUrl(evt.image_url) || null,
-          price_info: sanitizeText(evt.price_info) || null,
+          price_info: sanitizePriceInfo(evt.price_info),
           source_id: source.id,
           source_name: source.slug,
           source_url: source.url,
           last_seen_at: nowIso,
+          missed_syncs: 0,
           status: "scheduled",
           is_in_malaga_province: true,
         };
@@ -1188,7 +1417,7 @@ Deno.serve(async (req) => {
         if (!r.image_url && ex.image_url) r.image_url = ex.image_url;
         if (!r.competition && ex.competition) r.competition = ex.competition;
         if (!r.address && ex.address) r.address = ex.address;
-        if (!r.price_info && ex.price_info) r.price_info = ex.price_info;
+        if (!r.price_info && sanitizePriceInfo(ex.price_info)) r.price_info = sanitizePriceInfo(ex.price_info);
       }
     }
 

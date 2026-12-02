@@ -251,7 +251,10 @@ export type PriceState = 'free' | 'known' | 'unknown';
 export function sportPriceState(priceInfo?: string | null): PriceState {
   const value = (priceInfo ?? '').trim();
   if (!value) return 'unknown';
-  if (/^(tbd|tba|n\/a|unknown|por confirmar|consultar|check website|see website)/i.test(value)) {
+  if (
+    /^[-–—\s]+$/.test(value) ||
+    /^(tbd|tba|n\/a|unknown|por confirmar|consultar|check website|see website|movistar|dazn|laliga\s*tv|gol\s*play|teledeporte)/i.test(value)
+  ) {
     return 'unknown';
   }
   if (/\b(gratis|free|libre|gratuit\w*|sin coste|entrada libre|0\s*€)\b/i.test(value)) return 'free';

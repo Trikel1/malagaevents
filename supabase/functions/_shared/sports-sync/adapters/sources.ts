@@ -82,6 +82,18 @@ export const SOURCE_CONFIGS: Record<string, SourceConfig> = {
     category: "basketball",
     probeIcsFromHtml: true,
   },
+  "laliga-malaga": {
+    slug: "laliga-malaga",
+    municipality: "Málaga",
+    category: "futbol",
+    probeIcsFromHtml: false,
+  },
+  malagacf: {
+    slug: "malagacf",
+    municipality: "Málaga",
+    category: "futbol",
+    probeIcsFromHtml: false,
+  },
 };
 
 export interface RunOutcome {
@@ -101,13 +113,18 @@ export async function runSourceAdapter(input: {
   sourceType: "html" | "ics" | "rss" | "json";
   primaryUrl: string;
   sourceName?: string;
+  defaultCategory?: string | null;
 }): Promise<RunOutcome> {
-  const cfg = SOURCE_CONFIGS[input.slug] ?? {
+  const baseCfg = SOURCE_CONFIGS[input.slug] ?? {
     slug: input.slug,
     municipality: "Málaga",
     category: "other",
     probeIcsFromHtml: false,
   };
+  const cfg =
+    baseCfg.category === "other" && input.defaultCategory
+      ? { ...baseCfg, category: input.defaultCategory }
+      : baseCfg;
   const sourceName = input.sourceName ?? input.slug;
   const notes: string[] = [];
 

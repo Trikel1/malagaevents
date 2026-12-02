@@ -145,6 +145,33 @@ describe('evaluateSportsEligibility', () => {
     expect(v.eligible).toBe(false);
     expect(v.reason).toBe('non_sport_content');
   });
+
+  it('verifies Málaga CF home matches at Estadio La Rosaleda even without address', () => {
+    const v = evaluateSportsEligibility({
+      ...base,
+      title: 'Málaga CF vs FC Barcelona',
+      sport_category: 'futbol',
+      competition: 'LALIGA EA SPORTS',
+      venue_name: 'Estadio La Rosaleda',
+      city: 'La Rosaleda',
+    });
+    expect(v.eligible).toBe(true);
+    expect(v.tier).toBe('verified');
+    expect(v.discipline).toBe('futbol');
+    expect(v.municipality).toBe('Málaga');
+  });
+
+  it('still rejects Málaga CF away fixtures at away stadiums', () => {
+    const v = evaluateSportsEligibility({
+      ...base,
+      title: 'Sevilla FC vs Málaga CF',
+      sport_category: 'futbol',
+      venue_name: 'Ramón Sánchez-Pizjuán',
+      city: 'Sevilla',
+    });
+    expect(v.eligible).toBe(false);
+    expect(v.reason).toBe('away_fixture');
+  });
 });
 
 describe('filterEligibleSports', () => {

@@ -146,6 +146,20 @@ describe("decideDeactivations (JSON threshold=3)", () => {
     );
     expect(decisions).toHaveLength(0);
   });
+
+  it("never deactivates sync-sports rows that lack external_id and fingerprint", () => {
+    const decisions = decideDeactivations(
+      new Set(["ext:laliga-1"]),
+      [
+        { id: "ai-row-1", key: "fp:", missed_syncs: 16, status: "scheduled" },
+        { id: "ai-row-2", key: "ext:", missed_syncs: 5, status: "scheduled" },
+        { id: "ai-row-3", key: "", missed_syncs: 5, status: "scheduled" },
+      ],
+      3,
+      "cancelled_or_unpublished",
+    );
+    expect(decisions).toHaveLength(0);
+  });
 });
 
 describe("decideDeactivations (ICS threshold=2)", () => {

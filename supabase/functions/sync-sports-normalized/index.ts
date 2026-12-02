@@ -157,6 +157,7 @@ async function fetchAllEvents(
   sourceType: "json" | "html" | "ics" | "rss",
   feedUrl: string,
   slug: string | null,
+  defaultCategory?: string | null,
 ): Promise<FetchedEvents> {
   if (sourceType === "json") {
     const events = (await fetchJsonFeed(feedUrl, sourceName)).events;
@@ -168,10 +169,19 @@ async function fetchAllEvents(
       sourceType,
       primaryUrl: feedUrl,
       sourceName,
+      defaultCategory,
     });
     return { events: out.events, adapterUsed: out.adapterUsed, fetchNotes: out.notes };
   }
   throw new Error(`adapter_not_supported:${sourceType}`);
+}
+
+function normalizeSourceCategory(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (!v || v === "other" || v === "otros" || v === "federation") return null;
+  if (v === "football" || v === "soccer") return "futbol";
+  if (v === "basketball") return "baloncesto";
+  return v;
 }
 
 async function processSource(
@@ -180,6 +190,7 @@ async function processSource(
   feedUrl: string,
   sourceType: "json" | "html" | "ics" | "rss",
   slug: string | null,
+  defaultCategory?: string | null,
 ) {
   const nowIso = new Date().toISOString();
   const counters = {
@@ -187,7 +198,7 @@ async function processSource(
     deactivated: 0, errors: 0, rejected: 0,
   };
   const { events, adapterUsed, fetchNotes } =
-    await fetchAllEvents(sourceName, sourceType, feedUrl, slug);
+    await fetchAllEvents(sourceName, sourceType, feedUrl, slug, defaultCategory);
 
   // Pre-compute hashes + fingerprints once.
   type Prepared = { ev: CanonicalSportsEvent; hash: string; fingerprint: string };
@@ -248,7 +259,10 @@ async function processSource(
     const { data: candidates } = await sb.from("sports_events")
       .select("id, external_id, fingerprint, missed_syncs, status")
       .eq("source_name", sourceName)
-      .neq("status", "cancelled_or_unpublished");
+      .neq("status", "cancelled_or_unpublished")
+      // Only evaluate rows owned by sync-sports-normalized; never deactivate
+      // legacy/AI sync-sports rows (which have both external_id and fingerprint NULL).
+      .or("external_id.not.is.null,fingerprint.not.is.null");
 
     const decisions = decideDeactivations(
       new Set<string>([
@@ -323,17 +337,19 @@ Deno.serve(async (req) => {
   let sourceName = (body.sourceName ?? "malaga-sports-normalized").trim();
   let feedUrl = (body.feedUrl ?? "").trim();
   let sourceType: "json" | "html" | "ics" | "rss" = body.adapter ?? "json";
+  let defaultCategory: string | null = null;
   const slug = (body.slug ?? "").trim();
 
   if (slug) {
     const { data: srcRow } = await sb.from("sports_sources")
-      .select("id, slug, name, primary_url, source_type, enabled")
+      .select("id, slug, name, primary_url, source_type, sport_category, enabled")
       .eq("slug", slug).maybeSingle();
     if (!srcRow) return json({ error: "source_not_found", slug }, 404);
-    const r = srcRow as { id: string; slug: string; primary_url: string | null; source_type: string; enabled: boolean };
+    const r = srcRow as { id: string; slug: string; primary_url: string | null; source_type: string; sport_category?: string | null; enabled: boolean };
     if (!r.enabled) return json({ error: "source_disabled", slug }, 409);
     sourceId = r.id;
     sourceName = r.slug;
+    defaultCategory = normalizeSourceCategory(r.sport_category);
     if (!feedUrl) feedUrl = (r.primary_url ?? "").trim();
     if (r.source_type === "html" || r.source_type === "ics" || r.source_type === "json" || r.source_type === "rss") {
       sourceType = r.source_type;
@@ -391,7 +407,7 @@ Deno.serve(async (req) => {
 
   try {
     const { counters, feedCount, adapterUsed, fetchNotes } =
-      await processSource(sb, sourceName, feedUrl, sourceType, slug || null);
+      await processSource(sb, sourceName, feedUrl, sourceType, slug || null, defaultCategory);
     const durationMs = Date.now() - startedAt;
     // Honest statuses: a run that parsed nothing is NOT a success.
     // - error/partial: some rows failed to write

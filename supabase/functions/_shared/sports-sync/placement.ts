@@ -31,6 +31,26 @@ const NORMALIZED_MUNICIPALITIES = MALAGA_MUNICIPALITIES.map((name) => ({
   // prefixes and "Vélez-Málaga" is not swallowed by "Málaga".
   .sort((a, b) => b.normalized.length - a.normalized.length);
 
+/** Canonical Málaga-province sports venues whose names omit the town name. */
+const KNOWN_MALAGA_VENUES: ReadonlyArray<[string, string]> = [
+  ["estadio la rosaleda", "Málaga"],
+  ["la rosaleda", "Málaga"],
+  ["martin carpena", "Málaga"],
+  ["ciudad deportiva de carranque", "Málaga"],
+  ["carranque", "Málaga"],
+  ["estadio el mauli", "Antequera"],
+  ["el mauli", "Antequera"],
+  ["antonio lorenzo cuevas", "Marbella"],
+  ["marbella football center", "Marbella"],
+  ["banus football center", "Marbella"],
+  ["dama de noche", "Marbella"],
+  ["francisco munoz perez", "Estepona"],
+  ["estadio el pozuelo", "Torremolinos"],
+  ["el pozuelo", "Torremolinos"],
+  ["vivar tellez", "Vélez-Málaga"],
+  ["estadio municipal elola", "Fuengirola"],
+];
+
 function containsWord(haystack: string, needle: string): boolean {
   if (!needle) return false;
   return new RegExp(`(^| )${needle.replace(/ /g, " ")}( |$)`).test(haystack);
@@ -42,6 +62,9 @@ export function findMunicipality(...texts: (string | null | undefined)[]): strin
   if (!haystack) return null;
   for (const entry of NORMALIZED_MUNICIPALITIES) {
     if (containsWord(haystack, entry.normalized)) return entry.name;
+  }
+  for (const [needle, municipality] of KNOWN_MALAGA_VENUES) {
+    if (containsWord(haystack, needle)) return municipality;
   }
   return null;
 }
@@ -120,7 +143,7 @@ export function resolvePlacement(input: PlacementInput): Placement {
 // ---------------------------------------------------------------------------
 
 const DISCIPLINE_TERMS: Array<[string, string[]]> = [
-  ["futbol", ["futbol", "football", "liga ea sports", "futbol sala", "futsal"]],
+  ["futbol", ["futbol", "football", "laliga", "la liga", "liga ea sports", "liga hypermotion", "copa del rey", "malaga cf", "marbella fc", "antequera cf", "juventud torremolinos", "futbol sala", "futsal"]],
   ["baloncesto", ["baloncesto", "basket", "basquet", "acb"]],
   ["balonmano", ["balonmano", "handball"]],
   ["voleibol", ["voleibol", "volley", "voley"]],

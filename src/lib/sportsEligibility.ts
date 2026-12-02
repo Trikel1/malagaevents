@@ -143,6 +143,8 @@ const EMPTY_CATEGORIES = new Set(['', 'other', 'otro', 'otros', 'general', 'unkn
 const LOCAL_CLUB_TERMS: readonly string[] = [
   'malaga cf', 'malaga club de futbol', 'unicaja baloncesto', 'unicaja',
   'rincon fertilidad', 'costa del sol malaga', 'marbella fc', 'club deportivo malaga',
+  'antequera cf', 'juventud torremolinos', 'cd estepona', 'atletico malagueno',
+  'malaga cf femenino',
 ];
 
 /** Scraper placeholders that do not identify a real venue. */
@@ -161,12 +163,35 @@ const MUNICIPALITIES: ReadonlyArray<{ name: string; needles: string[] }> = LOCAL
   needles: [normalize(l.name), normalize(l.slug), ...(l.aliases ?? []).map(normalize)].filter(Boolean),
 }));
 
+/** Canonical Málaga-province sports venues whose names omit the municipality. */
+const KNOWN_MALAGA_SPORT_VENUES: ReadonlyArray<{ needle: string; municipality: string }> = [
+  { needle: 'estadio la rosaleda', municipality: 'Málaga' },
+  { needle: 'la rosaleda', municipality: 'Málaga' },
+  { needle: 'martin carpena', municipality: 'Málaga' },
+  { needle: 'ciudad deportiva de carranque', municipality: 'Málaga' },
+  { needle: 'carranque', municipality: 'Málaga' },
+  { needle: 'estadio el mauli', municipality: 'Antequera' },
+  { needle: 'el mauli', municipality: 'Antequera' },
+  { needle: 'antonio lorenzo cuevas', municipality: 'Marbella' },
+  { needle: 'marbella football center', municipality: 'Marbella' },
+  { needle: 'banus football center', municipality: 'Marbella' },
+  { needle: 'dama de noche', municipality: 'Marbella' },
+  { needle: 'francisco munoz perez', municipality: 'Estepona' },
+  { needle: 'estadio el pozuelo', municipality: 'Torremolinos' },
+  { needle: 'el pozuelo', municipality: 'Torremolinos' },
+  { needle: 'vivar tellez', municipality: 'Vélez-Málaga' },
+  { needle: 'estadio municipal elola', municipality: 'Fuengirola' },
+];
+
 /** First Málaga province municipality named in the text, if any. */
 export function findMalagaMunicipality(text: string | null | undefined): string | null {
   const hay = normalize(text);
   if (!hay) return null;
   for (const m of MUNICIPALITIES) {
     if (m.needles.some((needle) => hasTerm(hay, needle))) return m.name;
+  }
+  for (const v of KNOWN_MALAGA_SPORT_VENUES) {
+    if (hasTerm(hay, v.needle)) return v.municipality;
   }
   return null;
 }

@@ -46,6 +46,9 @@ export function decideDeactivations(
 ): Array<{ id: string; nextMissed: number; nextStatus: string | null }> {
   const out: Array<{ id: string; nextMissed: number; nextStatus: string | null }> = [];
   for (const row of candidates) {
+    // Rows with neither external_id nor fingerprint belong to the AI/legacy
+    // sync-sports pipeline; normalized sync must never deactivate them.
+    if (!row.key || row.key === "ext:" || row.key === "fp:") continue;
     if (seenKeys.has(row.key)) continue;
     const nextMissed = (row.missed_syncs ?? 0) + 1;
     const nextStatus = nextMissed >= threshold ? targetStatus : row.status;
