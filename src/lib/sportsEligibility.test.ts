@@ -172,6 +172,41 @@ describe('evaluateSportsEligibility', () => {
     expect(v.eligible).toBe(false);
     expect(v.reason).toBe('away_fixture');
   });
+
+  it('accepts local Málaga province club fixtures and provincial derbies as verified home matches', () => {
+    const marbella = evaluateSportsEligibility({
+      ...base,
+      title: 'Marbella FC vs Ciudad Lucena',
+      teams: 'Marbella FC vs Ciudad Lucena',
+      sport_category: 'futbol',
+      competition: 'Segunda Federación - Grupo 4 · Jornada 15',
+      venue_name: 'Banús Football Center',
+      city: 'Marbella',
+      address: 'Camino del Ángel, s/n, 29660 Nueva Andalucía, Marbella',
+      source_name: 'marbellafc',
+      source_url: 'https://vervesports.es/equipo/fc-marbella-1848',
+    });
+    expect(marbella.eligible).toBe(true);
+    expect(marbella.tier).toBe('verified');
+    expect(marbella.municipality).toBe('Marbella');
+
+    const derby = evaluateSportsEligibility({
+      ...base,
+      title: 'Juventud de Torremolinos CF vs Antequera CF',
+      teams: 'Juventud de Torremolinos CF vs Antequera CF',
+      sport_category: 'futbol',
+      competition: 'Primera Federación Grupo II · Jornada 29',
+      venue_name: 'Estadio Municipal El Pozuelo',
+      city: 'Torremolinos',
+      address: 'Calle Pedro Navarro Bruna, 6, 29620 Torremolinos',
+      source_name: 'juventud-torremolinos',
+      source_url: 'https://vervesports.es/equipo/juventud-torremolinos-cf-677',
+    });
+    expect(derby.eligible).toBe(true);
+    expect(derby.tier).toBe('verified');
+    expect(derby.municipality).toBe('Torremolinos');
+    expect(derby.awayFixture).toBe(false);
+  });
 });
 
 describe('filterEligibleSports', () => {

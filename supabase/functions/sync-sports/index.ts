@@ -10,6 +10,10 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import {
+  parseVerveClubScheduleHtml,
+  VERVE_MALAGA_CLUBS,
+} from "../_shared/sports-sync/verveFootball.ts";
 
 // ============================================================================
 // CONSTANTS
@@ -48,6 +52,11 @@ const ALLOWED_DOMAINS = new Set([
   // Phase 3.1 additions (approved sports sources)
   "laliga.com",
   "acb.com",
+  // Local Málaga football clubs & robots-allowed public team schedules
+  "vervesports.es",
+  "marbellafc.es",
+  "antequeraclubdefutbol.com",
+  "jtorremolinoscf.com",
 ]);
 
 const COOLDOWN_MINUTES = 15;
@@ -242,17 +251,28 @@ const HOME_VENUE_RULES: Record<string, Set<string>> = {
     "martin carpena", "martín carpena", "palacio de deportes",
     "carpena", "palacio de los deportes", "unicaja arena",
   ]),
+  marbellafc: new Set([
+    "banus football center", "banús football center", "dama de noche",
+    "antonio lorenzo cuevas", "marbella football center",
+  ]),
+  antequeracf: new Set([
+    "estadio el mauli", "estadio el maulí", "el mauli", "el maulí",
+  ]),
+  "juventud-torremolinos": new Set([
+    "estadio municipal el pozuelo", "estadio el pozuelo", "el pozuelo",
+  ]),
 };
 
 const TEAM_SCHEDULE_SOURCES = new Set([
   "malagacf", "malagacf-koobin", "besoccer-malaga", "laliga-malaga",
+  "marbellafc", "antequeracf", "juventud-torremolinos",
   "unicaja", "unicaja-tickets", "acb-unicaja", "unicaja-baloncesto",
 ]);
 
 const LOCAL_CLUB_TOKENS = [
   "malaga cf", "malaga club de futbol", "unicaja baloncesto", "unicaja mijas", "unicaja",
   "rincon fertilidad", "costa del sol malaga", "marbella fc",
-  "antequera cf", "juventud torremolinos", "cd estepona", "atletico malagueno",
+  "antequera cf", "juventud torremolinos", "juventud de torremolinos", "cd estepona", "atletico malagueno",
   "malaga cf femenino",
 ];
 
@@ -691,7 +711,8 @@ async function scrapeStructuredFootball(
   slug: string,
   url: string,
 ): Promise<{ success: boolean; events?: any[]; error?: string }> {
-  if (slug !== "laliga-malaga" && slug !== "malagacf") {
+  const verveClub = VERVE_MALAGA_CLUBS[slug];
+  if (slug !== "laliga-malaga" && slug !== "malagacf" && !verveClub) {
     return { success: false };
   }
   const controller = new AbortController();
@@ -794,6 +815,8 @@ async function scrapeStructuredFootball(
         };
         collect(nextData?.props?.pageProps);
       }
+    } else if (verveClub) {
+      events.push(...parseVerveClubScheduleHtml(html, verveClub));
     }
 
     return events.length > 0 ? { success: true, events } : { success: false, error: "No structured matches found" };
@@ -1203,8 +1226,13 @@ Deno.serve(async (req) => {
       let urlEvents: any[] = [];
       let urlError: string | undefined;
 
-      // Fast deterministic structured parser for official football schedule pages
-      if (urlIdx === 0 && (source.slug === "laliga-malaga" || source.slug === "malagacf")) {
+      // Fast deterministic structured parser for official & Málaga club football schedules
+      if (
+        urlIdx === 0 &&
+        (source.slug === "laliga-malaga" ||
+          source.slug === "malagacf" ||
+          Boolean(VERVE_MALAGA_CLUBS[source.slug]))
+      ) {
         const direct = await scrapeStructuredFootball(source.slug, url);
         if (direct.success && direct.events?.length) {
           urlEvents = direct.events;
@@ -1466,10 +1494,14 @@ Deno.serve(async (req) => {
     }
 
     // Update source
+    const finishedAtIso = new Date().toISOString();
     await supabase
       .from("sports_sources")
       .update({
-        last_sync_at: new Date().toISOString(),
+        last_sync_at: finishedAtIso,
+        last_attempt_at: finishedAtIso,
+        last_status: upserted > 0 ? "success" : "empty",
+        ...(upserted > 0 ? { last_success_at: finishedAtIso, consecutive_failures: 0 } : {}),
         last_error: null,
         items_fetched: rawEvents.length,
         items_upserted: upserted,

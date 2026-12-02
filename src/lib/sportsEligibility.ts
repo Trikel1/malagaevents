@@ -106,7 +106,7 @@ const DISCIPLINE_TERMS: ReadonlyArray<{
   { discipline: 'ciclismo', kind: 'competition', terms: ['trialbici', 'trial bici', 'ciclismo', 'btt', 'mtb', 'ciclista', 'vuelta ciclista', 'duatlon', 'gran fondo'] },
   { discipline: 'atletismo', kind: 'race', terms: ['carrera', 'carrera solidaria', 'media maraton', 'maraton', 'cross', '10k', '5k', 'atletismo', 'trail running'] },
   { discipline: 'baloncesto', kind: 'competition', terms: ['baloncesto', 'basket', 'acb', 'liga endesa', 'euroliga', 'eurocup', 'unicaja baloncesto'] },
-  { discipline: 'futbol', kind: 'competition', terms: ['futbol', 'laliga', 'la liga', 'primera federacion', 'segunda division', 'copa del rey', 'futbol sala'] },
+  { discipline: 'futbol', kind: 'competition', terms: ['futbol', 'laliga', 'la liga', 'primera federacion', 'segunda federacion', 'segunda division', 'copa del rey', 'futbol sala'] },
   { discipline: 'balonmano', kind: 'competition', terms: ['balonmano'] },
   { discipline: 'voleibol', kind: 'competition', terms: ['voleibol', 'volley', 'voley playa'] },
   { discipline: 'natacion', kind: 'competition', terms: ['natacion', 'travesia a nado', 'waterpolo'] },
@@ -143,7 +143,7 @@ const EMPTY_CATEGORIES = new Set(['', 'other', 'otro', 'otros', 'general', 'unkn
 const LOCAL_CLUB_TERMS: readonly string[] = [
   'malaga cf', 'malaga club de futbol', 'unicaja baloncesto', 'unicaja',
   'rincon fertilidad', 'costa del sol malaga', 'marbella fc', 'club deportivo malaga',
-  'antequera cf', 'juventud torremolinos', 'cd estepona', 'atletico malagueno',
+  'antequera cf', 'juventud torremolinos', 'juventud de torremolinos', 'cd estepona', 'atletico malagueno',
   'malaga cf femenino',
 ];
 
