@@ -330,7 +330,7 @@
     },
     "weekend": {
       "errorTitle": "We couldn't load this weekend's plans",
-      "errorHelp": "It may be a connection problem. Please try again.",
+      "errorHelp": "Please try again in a moment.",
       "emptyTitle": "No plans published for this weekend yet",
       "emptyHelp": "See the full agenda for the coming days.",
       "emptyCta": "See full agenda"
@@ -612,7 +612,7 @@
     "emailInUse": "This email is already registered",
     "invalidCredentials": "Invalid credentials",
     "loadFailed": "Failed to load",
-    "loadFailedDesc": "Could not load the data. Check your connection and try again."
+    "loadFailedDesc": "Could not load the data. Please try again."
   },
   "map": {
     "title": "Map",

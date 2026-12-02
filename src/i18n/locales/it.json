@@ -324,7 +324,7 @@
     },
     "weekend": {
       "errorTitle": "Non siamo riusciti a caricare i piani del weekend",
-      "errorHelp": "Potrebbe essere un problema di connessione. Riprova.",
+      "errorHelp": "Riprova tra qualche istante.",
       "emptyTitle": "Nessun piano pubblicato per questo weekend",
       "emptyHelp": "Consulta l'agenda completa per i prossimi giorni.",
       "emptyCta": "Vedi tutta l'agenda"
@@ -558,7 +558,7 @@
     "emailInUse": "Questa email è già registrata",
     "invalidCredentials": "Credenziali non valide",
     "loadFailed": "Errore di caricamento",
-    "loadFailedDesc": "Impossibile caricare i dati. Controlla la tua connessione e riprova."
+    "loadFailedDesc": "Impossibile caricare i dati. Riprova."
   },
   "map": {
     "eventsOnMap": "eventi sulla mappa",

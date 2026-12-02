@@ -324,7 +324,7 @@
     },
     "weekend": {
       "errorTitle": "Não foi possível carregar os planos do fim de semana",
-      "errorHelp": "Pode ser um problema de ligação. Tente novamente.",
+      "errorHelp": "Tente novamente dentro de momentos.",
       "emptyTitle": "Ainda não há planos publicados para este fim de semana",
       "emptyHelp": "Consulte a agenda completa para os próximos dias.",
       "emptyCta": "Ver toda a agenda"
@@ -558,7 +558,7 @@
     "emailInUse": "Este e-mail já está registado",
     "invalidCredentials": "Credenciais inválidas",
     "loadFailed": "Erro ao carregar",
-    "loadFailedDesc": "Não foi possível carregar os dados. Verifique a sua ligação e tente novamente."
+    "loadFailedDesc": "Não foi possível carregar os dados. Tente novamente."
   },
   "map": {
     "eventsOnMap": "eventos no mapa",

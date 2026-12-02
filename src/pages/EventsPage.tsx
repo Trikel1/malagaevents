@@ -640,7 +640,7 @@ const CultureEventsPage = () => {
             title={t('errors.loadFailed', 'Error al cargar')}
             description={t(
               'errors.loadFailedDesc',
-              'No se pudieron cargar los eventos. Comprueba tu conexión e inténtalo de nuevo.',
+              'No se pudieron cargar los eventos. Inténtalo de nuevo.',
             )}
             actionLabel={t('common.retry', 'Reintentar')}
             onAction={() => retryLoad()}

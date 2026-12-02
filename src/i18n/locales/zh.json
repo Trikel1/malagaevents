@@ -324,7 +324,7 @@
     },
     "weekend": {
       "errorTitle": "无法加载周末活动",
-      "errorHelp": "可能是网络连接问题，请重试。",
+      "errorHelp": "请稍后重试。",
       "emptyTitle": "本周末暂无已发布的活动",
       "emptyHelp": "查看完整日程了解接下来几天的活动。",
       "emptyCta": "查看完整日程"
@@ -558,7 +558,7 @@
     "emailInUse": "此电子邮件已被注册",
     "invalidCredentials": "无效的凭据",
     "loadFailed": "加载失败",
-    "loadFailedDesc": "未能加载数据。请检查您的连接并重试。"
+    "loadFailedDesc": "未能加载数据，请重试。"
   },
   "map": {
     "eventsOnMap": "地图上的活动",

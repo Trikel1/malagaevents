@@ -330,7 +330,7 @@
     },
     "weekend": {
       "errorTitle": "Die Wochenendpläne konnten nicht geladen werden",
-      "errorHelp": "Möglicherweise ein Verbindungsproblem. Bitte versuche es erneut.",
+      "errorHelp": "Bitte versuche es in Kürze erneut.",
       "emptyTitle": "Für dieses Wochenende sind noch keine Pläne veröffentlicht",
       "emptyHelp": "Sieh dir die komplette Agenda für die nächsten Tage an.",
       "emptyCta": "Gesamte Agenda ansehen"
@@ -609,7 +609,7 @@
     "emailInUse": "Diese E-Mail ist bereits registriert",
     "invalidCredentials": "Ungültige Anmeldedaten",
     "loadFailed": "Laden fehlgeschlagen",
-    "loadFailedDesc": "Daten konnten nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen."
+    "loadFailedDesc": "Daten konnten nicht geladen werden. Bitte versuche es erneut."
   },
   "map": {
     "eventsOnMap": "Events auf der Karte",

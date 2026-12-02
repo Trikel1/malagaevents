@@ -352,7 +352,7 @@ const Index = () => {
                     {t('home.weekend.errorTitle', 'No hemos podido cargar los planes del finde')}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t('home.weekend.errorHelp', 'Puede ser un problema de conexión. Inténtalo de nuevo.')}
+                    {t('home.weekend.errorHelp', 'Inténtalo de nuevo en unos momentos.')}
                   </p>
                   <Button variant="outline" className="mt-3 h-11 px-5" onClick={() => refetchWeekend()}>
                     {t('common.retry', 'Reintentar')}

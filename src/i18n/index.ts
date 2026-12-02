@@ -1,17 +1,22 @@
-import i18n from 'i18next';
+import i18n, { type BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 import es from './locales/es.json';
 import en from './locales/en.json';
-import de from './locales/de.json';
-import fr from './locales/fr.json';
-import it from './locales/it.json';
-import pt from './locales/pt.json';
-import ja from './locales/ja.json';
-import zh from './locales/zh.json';
-import ru from './locales/ru.json';
-import ar from './locales/ar.json';
+
+// Spanish and English are available on the first paint. Other catalogs are
+// requested only when selected, instead of adding every language to Home JS.
+const localeLoaders = {
+  de: () => import('./locales/de.json'),
+  fr: () => import('./locales/fr.json'),
+  it: () => import('./locales/it.json'),
+  pt: () => import('./locales/pt.json'),
+  ja: () => import('./locales/ja.json'),
+  zh: () => import('./locales/zh.json'),
+  ru: () => import('./locales/ru.json'),
+  ar: () => import('./locales/ar.json'),
+};
 
 export const languages = [
   { code: 'es', shortCode: 'ES', nativeName: 'Español', name: 'Español', flag: 'ES', dir: 'ltr' },
@@ -31,14 +36,6 @@ export type LanguageCode = typeof languages[number]['code'];
 const resources = {
   es: { translation: es },
   en: { translation: en },
-  de: { translation: de },
-  fr: { translation: fr },
-  it: { translation: it },
-  pt: { translation: pt },
-  ja: { translation: ja },
-  zh: { translation: zh },
-  ru: { translation: ru },
-  ar: { translation: ar },
 };
 
 export const supportedLanguages: string[] = languages.map((l) => l.code);
@@ -53,11 +50,26 @@ export const normalizeLanguage = (lng: string | undefined | null): LanguageCode 
   return (supportedLanguages.includes(base) ? base : 'es') as LanguageCode;
 };
 
-i18n
+const localeBackend: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    const loader = localeLoaders[normalizeLanguage(language) as keyof typeof localeLoaders];
+    if (!loader) {
+      callback(new Error(`No catalog for ${language}`), false);
+      return;
+    }
+    loader().then((catalog) => callback(null, catalog.default)).catch((error) => callback(error, false));
+  },
+};
+
+export const i18nReady = i18n
+  .use(localeBackend)
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
+    partialBundledLanguages: true,
     fallbackLng: 'es',
     supportedLngs: supportedLanguages,
     nonExplicitSupportedLngs: true,

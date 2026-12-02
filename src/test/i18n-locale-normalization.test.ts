@@ -39,4 +39,13 @@ describe('locale normalization', () => {
     await i18n.changeLanguage('es');
     expect(document.documentElement.dir).toBe('ltr');
   });
+
+  it('loads every deferred catalog before changing the visible language', async () => {
+    for (const code of ['de', 'fr', 'it', 'pt', 'ja', 'zh', 'ru', 'ar']) {
+      await i18n.changeLanguage(code);
+      expect(i18n.hasResourceBundle(code, 'translation')).toBe(true);
+      expect(i18n.t('home.hero.title')).not.toBe('home.hero.title');
+      expect(document.documentElement.lang).toBe(code);
+    }
+  });
 });

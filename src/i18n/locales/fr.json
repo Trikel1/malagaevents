@@ -324,7 +324,7 @@
     },
     "weekend": {
       "errorTitle": "Impossible de charger les sorties du week-end",
-      "errorHelp": "Il peut s’agir d’un problème de connexion. Réessayez.",
+      "errorHelp": "Réessayez dans quelques instants.",
       "emptyTitle": "Aucune sortie publiée pour ce week-end",
       "emptyHelp": "Consultez l'agenda complet pour les prochains jours.",
       "emptyCta": "Voir tout l'agenda"
@@ -558,7 +558,7 @@
     "emailInUse": "Cet email est déjà enregistré.",
     "invalidCredentials": "Identifiants invalides.",
     "loadFailed": "Erreur de chargement",
-    "loadFailedDesc": "Impossible de charger les données. Vérifiez votre connexion et réessayez."
+    "loadFailedDesc": "Impossible de charger les données. Réessayez."
   },
   "map": {
     "eventsOnMap": "événements sur la carte",
