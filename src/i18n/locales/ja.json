@@ -674,14 +674,17 @@
       "upcomingSubtitle": "Full sports agenda"
     },
     "cat": {
-      "futbol": "Football",
-      "baloncesto": "Basketball",
-      "atletismo": "Athletics",
+      "futbol": "サッカー",
+      "baloncesto": "バスケットボール",
+      "atletismo": "陸上競技",
       "natacion": "Swimming",
       "padelTenis": "Padel & tennis",
-      "raqueta": "Racket sports",
+      "raqueta": "ラケット競技",
       "aireLibre": "Outdoor activities",
-      "otros": "Other sports"
+      "otros": "その他のスポーツ",
+      "acuaticos": "ウォータースポーツ",
+      "ciclismo": "サイクリング",
+      "motor": "モータースポーツ"
     },
     "stats": {
       "events": "Upcoming events",
@@ -705,9 +708,39 @@
       "badge": "次のイベント",
       "cta": "イベントを見る",
       "emptyTitle": "確定した次のイベントはまだありません",
-      "emptyBody": "確認済みのアクティビティのみ掲載しています。同期中は公式情報源をご確認ください。"
+      "emptyBody": "確認済みのアクティビティのみ掲載しています。同期中は公式情報源をご確認ください。",
+      "vs": "vs",
+      "addedCalendar": "カレンダー用ファイルを保存しました",
+      "emptyBodyClean": "確定した試合や大会の予定を毎日更新しています。"
     },
-    "resultsSummary": "{{count}}件"
+    "resultsSummary": "{{count}}件",
+    "illustrativeBadge": "イメージ画像",
+    "categoryCount": "今後 {{count}} 件",
+    "categoryEmpty": "予定なし",
+    "filters": {
+      "aria": "スポーツ絞り込み",
+      "upcoming": "近日開催",
+      "municipality": "自治体",
+      "allMunicipalities": "自治体：すべて",
+      "sport": "競技",
+      "sportAria": "競技を選択",
+      "allSports": "競技：すべて"
+    },
+    "empty": {
+      "todayTitle": "本日の試合やイベントはありません",
+      "todayHint": "今週末や近日開催の予定をご覧ください。",
+      "weekendTitle": "今週末の予定はありません",
+      "weekendHint": "期間を広げて近日開催の確定イベントをご覧ください。",
+      "seeWeekend": "今週末を見る",
+      "seeUpcoming": "近日開催を見る",
+      "clearFilters": "フィルターを解除"
+    },
+    "sources": {
+      "aria": "公式スポーツデータソース",
+      "title": "公式情報源",
+      "lastChecked": "最終確認",
+      "footnote": "マラガ市役所、マラガ県議会、アンダルシア州政府、公式クラブ・連盟の公開情報に基づき確認しています。"
+    }
   },
   "a11y": {
     "skipToContent": "メインコンテンツへ移動"
@@ -811,5 +844,19 @@
       "postponed": "延期",
       "pending": "未確定"
     }
+  },
+  "footer": {
+    "sourcesAndLegal": "情報源・法的表記"
+  },
+  "sourcesPage": {
+    "title": "情報源・法的表記",
+    "subtitle": "Málaga Connect の公開データの出典、機関表記および利用上の注意事項。",
+    "publicDataTitle": "文化カレンダーとオープンデータ",
+    "publicDataBody": "文化・スポーツ・当番薬局の情報は、マラガ市および県内のオープンデータポータル、自治体公式カレンダー、劇場・施設、公式クラブ・連盟からのみ取得しています。",
+    "illustrativeNote": "公式の高解像度ポスターが確認できないイベントでは、競技またはカテゴリのイメージ写真を明記のうえ表示します。",
+    "legalTitle": "免責事項・権利表記",
+    "legalAccuracy": "Málaga Connect の予定は情報提供を目的としています。日時・会場・料金・定員は主催者の都合により変更される場合があります。",
+    "legalRights": "商標、名称、ポスターおよび外部リンクは各権利者に帰属し、情報提供および出典明記の目的でのみ掲載しています。",
+    "legalTimezone": "すべての日時はスペイン本土の公式時刻（Europe/Madrid）で表示されます。"
   }
 }

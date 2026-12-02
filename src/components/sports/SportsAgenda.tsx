@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useSportsAgenda, type AgendaWindow } from '@/hooks/useSportsAgenda';
 import { useSportsCalendarSources } from '@/hooks/useSportsCalendarSources';
-import SportIcon from '@/components/sports/SportIcon';
+import { sportImage } from '@/lib/sportsDisplay';
 import type { SportsEntity } from '@/types/sportsEntities';
 
 const TIMEZONE = 'Europe/Madrid';
@@ -52,12 +52,16 @@ const AgendaCard = ({ e }: { e: SportsEntity }) => {
     <Card className="border-sportsx-line bg-sportsx-surface">
       <CardContent className="p-3">
         <div className="flex items-start gap-3">
-          <div className="h-11 w-11 shrink-0 rounded-xl bg-sportsx-elevated text-sportsx-accent flex items-center justify-center">
-            {e.sport ? (
-              <SportIcon sport={e.sport} className="h-5 w-5" />
-            ) : (
-              <CalendarDays className="h-5 w-5" aria-hidden="true" />
-            )}
+          <div className="h-12 w-16 shrink-0 overflow-hidden rounded-xl bg-sportsx-elevated">
+            <img
+              src={sportImage(e.sport)}
+              alt={t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')}
+              width={1088}
+              height={608}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">

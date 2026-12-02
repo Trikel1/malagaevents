@@ -503,7 +503,15 @@
 .liquid-page-shell {
   position: relative;
   z-index: 1;
-  animation: liquid-page-enter var(--liquid-motion-normal) var(--liquid-ease) both;
+  animation: liquid-page-enter var(--liquid-motion-normal) var(--liquid-ease) backwards;
+}
+
+.app-global-footer {
+  border-top: 1px solid hsl(var(--border) / 0.6);
+  margin-top: 24px;
+}
+.sports-theme .app-global-footer {
+  border-top-color: hsl(var(--sportsx-line));
 }
 
 /* Shared glass selector: the same element slides between both Home modes. */

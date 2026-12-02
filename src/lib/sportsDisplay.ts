@@ -31,6 +31,86 @@ export const SPORT_IMAGES = {
 
 export type SportImageKey = keyof typeof SPORT_IMAGES;
 
+export interface SportCategoryCardDef {
+  id: SportImageKey;
+  labelKey: string;
+  fallback: string;
+  image: string;
+  categories: readonly string[];
+}
+
+/** Eight non-overlapping discipline buckets matching the local photo set. */
+export const SPORT_CATEGORY_CARDS: readonly SportCategoryCardDef[] = [
+  {
+    id: 'futbol',
+    labelKey: 'sportsHome.cat.futbol',
+    fallback: 'Fútbol',
+    image: futbolImg,
+    categories: ['futbol', 'football', 'futsal'],
+  },
+  {
+    id: 'baloncesto',
+    labelKey: 'sportsHome.cat.baloncesto',
+    fallback: 'Baloncesto',
+    image: baloncestoImg,
+    categories: ['baloncesto', 'basket'],
+  },
+  {
+    id: 'acuaticos',
+    labelKey: 'sportsHome.cat.acuaticos',
+    fallback: 'Acuáticos',
+    image: acuaticosImg,
+    categories: ['acuaticos', 'natacion', 'vela', 'piraguismo', 'surf', 'waterpolo'],
+  },
+  {
+    id: 'atletismo',
+    labelKey: 'sportsHome.cat.atletismo',
+    fallback: 'Atletismo',
+    image: atletismoImg,
+    categories: ['atletismo', 'running', 'trail', 'maraton', 'triatlon'],
+  },
+  {
+    id: 'ciclismo',
+    labelKey: 'sportsHome.cat.ciclismo',
+    fallback: 'Ciclismo',
+    image: ciclismoImg,
+    categories: ['ciclismo', 'btt'],
+  },
+  {
+    id: 'motor',
+    labelKey: 'sportsHome.cat.motor',
+    fallback: 'Motor',
+    image: motorImg,
+    categories: ['motor', 'motociclismo', 'automovilismo'],
+  },
+  {
+    id: 'raqueta',
+    labelKey: 'sportsHome.cat.raqueta',
+    fallback: 'Raqueta',
+    image: raquetaImg,
+    categories: ['padel', 'tenis', 'badminton', 'squash', 'tenis_mesa'],
+  },
+  {
+    id: 'otros',
+    labelKey: 'sportsHome.cat.otros',
+    fallback: 'Otros deportes',
+    image: otrosImg,
+    categories: ['otros', 'balonmano', 'voleibol', 'rugby', 'senderismo', 'fitness', 'artes_marciales'],
+  },
+] as const;
+
+/** Parse "Local vs Visitante" / "Local - Visitante" only when real team data is provided. */
+export function parseSportTeams(teams?: string | null): { home: string; away: string } | null {
+  const clean = (teams ?? '').trim();
+  if (!clean) return null;
+  const match = clean.match(/^(.+?)\s+(?:vs\.?|v\.?|-|–|—)\s+(.+)$/i);
+  if (!match) return null;
+  const home = match[1]?.trim();
+  const away = match[2]?.trim();
+  if (!home || !away || home.length < 2 || away.length < 2) return null;
+  return { home, away };
+}
+
 const FAMILY_BY_CATEGORY: Record<string, SportImageKey> = {
   baloncesto: 'baloncesto',
   basket: 'baloncesto',
@@ -171,6 +251,9 @@ export type PriceState = 'free' | 'known' | 'unknown';
 export function sportPriceState(priceInfo?: string | null): PriceState {
   const value = (priceInfo ?? '').trim();
   if (!value) return 'unknown';
+  if (/^(tbd|tba|n\/a|unknown|por confirmar|consultar|check website|see website)/i.test(value)) {
+    return 'unknown';
+  }
   if (/\b(gratis|free|libre|gratuit\w*|sin coste|entrada libre|0\s*€)\b/i.test(value)) return 'free';
   return 'known';
 }

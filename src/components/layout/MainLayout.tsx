@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppMode } from '@/contexts/AppModeContext';
@@ -75,9 +75,27 @@ const MainLayout = () => {
           paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)',
         }}
       >
-        <div key={routeKey === 'home' || routeKey === 'sports' ? 'home-modes' : routeKey} className="liquid-page-shell"
-          style={routeKey === 'events' && !isSportsSection ? { animationFillMode: 'backwards' } : undefined}>
+        <div
+          key={routeKey === 'home' || routeKey === 'sports' ? 'home-modes' : routeKey}
+          className="liquid-page-shell"
+          style={{ animationFillMode: 'backwards' }}
+        >
           <Outlet />
+          {routeKey !== 'map' && (
+            <footer className="app-global-footer">
+              <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 text-xs text-muted-foreground">
+                <span dir="ltr" translate="no">Málaga Connect</span>
+                {routeKey !== 'sources' && (
+                  <Link
+                    to="/sources"
+                    className="inline-flex items-center min-h-11 px-2 -mx-2 rounded-lg text-muted-foreground hover:text-foreground underline-offset-4 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t('footer.sourcesAndLegal', 'Fuentes y aviso legal')}
+                  </Link>
+                )}
+              </div>
+            </footer>
+          )}
         </div>
       </div>
       <BottomNav />

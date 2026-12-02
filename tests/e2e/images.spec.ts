@@ -101,9 +101,8 @@ for (const scenario of [
       return scenario.transportFailure ? route.abort('failed') : route.fulfill({ status: 403, body: '' });
     });
     await page.goto(scenario.route);
-    // Deportes no muestra fotos genéricas como si fueran del evento: cae al icono de la disciplina.
-    if (scenario.route === '/sports') await expect(page.locator('.home-sport-icon').first()).toBeVisible();
-    else await expect(page.getByRole('img', { name: /ilustrativa/ }).first()).toBeVisible();
+    // Sin cartel oficial válido, tanto Eventos como Deportes muestran foto ilustrativa etiquetada.
+    await expect(page.getByRole('img', { name: /ilustrativa/ }).first()).toBeVisible();
     await expectHealthyImages(page);
     expect(failures).toBeGreaterThan(0);
     await expect(page.locator(`img[src="${scenario.image}"]`)).toHaveCount(0);

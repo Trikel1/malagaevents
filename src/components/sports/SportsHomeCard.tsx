@@ -7,75 +7,91 @@ import { formatEventWhen, hasExplicitTime } from '@/lib/eventTime';
 import { madridDayKey } from '@/lib/madridTime';
 import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import { isHighQualitySportImage, resolveSportImage, sportPriceState, sportsPlaceLabel } from '@/lib/sportsDisplay';
-import SportIcon from '@/components/sports/SportIcon';
 import { IMAGE_LOAD_TIMEOUT_MS } from '@/components/events/EventImage';
 
 type SportsHomeEvent = SportEvent & { price_info?: string | null };
 
 /**
- * Real photo only: a discipline illustration is never shown as if it were the
- * event. Low-resolution or broken images fall back to the sport icon (compact)
- * or to no image at all (featured), same as the cultural Home.
+ * Sports photo with honest fallback: uses the official high-res poster when
+ * available, otherwise renders the discipline photograph clearly labelled
+ * "Imagen ilustrativa" (never a generic icon as main illustration).
  */
-export function SportsHomeImage({ event, compact = false, onUnavailable }: {
+export function SportsHomeImage({ event, compact = false, priority = false, onUnavailable }: {
   event: SportsHomeEvent;
   compact?: boolean;
+  priority?: boolean;
   /** Avisa al contenedor cuando la foto se descarta (rota o de baja resolución). */
   onUnavailable?: () => void;
 }) {
+  const { t } = useTranslation();
   const image = resolveSportImage(event.imageUrl, event.sport);
-  const [failed, setFailedState] = useState(false);
+  const fallbackImage = resolveSportImage(null, event.sport);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const onUnavailableRef = useRef(onUnavailable);
   onUnavailableRef.current = onUnavailable;
-  const setFailed = useCallback((value: boolean) => {
-    setFailedState(value);
-    if (value) onUnavailableRef.current?.();
+  const markFailed = useCallback((src: string) => {
+    setFailedSrc(src);
+    onUnavailableRef.current?.();
   }, []);
-  const usable = !image.illustrative && !failed;
+  const isFailed = !image.illustrative && failedSrc === image.src;
+  const displayed = isFailed ? fallbackImage : image;
+  const cleanTitle = resolveSportDisplayTitle(event.title, event.teams);
 
   // A request that never settles must not leave an empty frame: give up after
   // the same budget as EventImage. Once failed, the <img> unmounts, so a late
   // response cannot bring it back.
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!usable) return;
-    timeoutRef.current = setTimeout(() => setFailed(true), IMAGE_LOAD_TIMEOUT_MS);
+    if (displayed.illustrative) return;
+    const activeSrc = displayed.src;
+    timeoutRef.current = setTimeout(() => markFailed(activeSrc), IMAGE_LOAD_TIMEOUT_MS);
     return () => {
       if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     };
-  }, [usable, image.src, setFailed]);
+  }, [displayed.illustrative, displayed.src, markFailed]);
   const settle = () => {
     if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
     timeoutRef.current = null;
   };
 
-  if (!usable) {
-    if (!compact) return null;
-    return (
-      <figure className="home-event-image home-sport-icon" aria-hidden="true">
-        <SportIcon sport={event.sport} className="h-8 w-8" />
-      </figure>
-    );
-  }
   return (
-    <figure className="home-event-image">
+    <figure
+      className="home-event-image"
+      data-illustrative={displayed.illustrative}
+      data-failed={isFailed}
+    >
       <img
-        src={image.src}
-        alt=""
-        loading="lazy"
+        key={displayed.src}
+        src={displayed.src}
+        alt={displayed.illustrative
+          ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
+          : cleanTitle}
+        width={1088}
+        height={608}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         className="h-full w-full object-cover"
         onLoad={(e) => {
           settle();
+          if (displayed.illustrative) return;
           const { naturalWidth, naturalHeight } = e.currentTarget;
-          if (!isHighQualitySportImage(naturalWidth, naturalHeight)) setFailed(true);
+          if (!isHighQualitySportImage(naturalWidth, naturalHeight)) markFailed(displayed.src);
         }}
         onError={() => {
           settle();
-          setFailed(true);
+          if (!displayed.illustrative) markFailed(displayed.src);
         }}
       />
+      {displayed.illustrative && (
+        <span
+          className={compact ? 'home-illustration-label' : 'sports-illustrative-pill'}
+          aria-hidden="true"
+        >
+          {t('sportsHome.illustrativeBadge', 'Imagen ilustrativa')}
+        </span>
+      )}
     </figure>
   );
 }

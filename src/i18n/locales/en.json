@@ -735,7 +735,10 @@
       "padelTenis": "Padel & tennis",
       "raqueta": "Racket sports",
       "aireLibre": "Outdoor activities",
-      "otros": "Other sports"
+      "otros": "Other sports",
+      "acuaticos": "Water sports",
+      "ciclismo": "Cycling",
+      "motor": "Motorsport"
     },
     "stats": {
       "events": "Upcoming events",
@@ -759,9 +762,39 @@
       "badge": "Next event",
       "cta": "View event",
       "emptyTitle": "No confirmed upcoming event yet",
-      "emptyBody": "We only publish verified activities. Check the official sources while we sync."
+      "emptyBody": "We only publish verified activities. Check the official sources while we sync.",
+      "vs": "vs",
+      "addedCalendar": "Event saved for your calendar",
+      "emptyBodyClean": "We update the sports calendar daily with confirmed fixtures and races."
     },
-    "resultsSummary": "{{count}} results"
+    "resultsSummary": "{{count}} results",
+    "illustrativeBadge": "Illustrative image",
+    "categoryCount": "{{count}} upcoming",
+    "categoryEmpty": "None upcoming",
+    "filters": {
+      "aria": "Sports filters",
+      "upcoming": "Upcoming",
+      "municipality": "Municipality",
+      "allMunicipalities": "Municipality: All",
+      "sport": "Sport",
+      "sportAria": "Select sport",
+      "allSports": "Sport: All"
+    },
+    "empty": {
+      "todayTitle": "No matches or activities today",
+      "todayHint": "Check this weekend's schedule or upcoming days.",
+      "weekendTitle": "No activities this weekend",
+      "weekendHint": "Expand the date range to see upcoming confirmed events.",
+      "seeWeekend": "See this weekend",
+      "seeUpcoming": "See upcoming",
+      "clearFilters": "Clear filters"
+    },
+    "sources": {
+      "aria": "Official sports data sources",
+      "title": "Official sources",
+      "lastChecked": "Last checked",
+      "footnote": "Data verified from public sources of Málaga City Council, Diputación de Málaga, Junta de Andalucía, clubs and official federations."
+    }
   },
   "a11y": {
     "skipToContent": "Skip to main content"
@@ -956,5 +989,19 @@
       "conferences": "Conference",
       "other": "Event"
     }
+  },
+  "footer": {
+    "sourcesAndLegal": "Sources & legal notice"
+  },
+  "sourcesPage": {
+    "title": "Sources & legal notice",
+    "subtitle": "Origin of public data, institutional attribution and terms of use for Málaga Connect.",
+    "publicDataTitle": "Cultural agendas and open data",
+    "publicDataBody": "Cultural, sports and pharmacy information comes exclusively from open-data portals, municipal agendas in Málaga and its province, theatres, venues, clubs and official federations.",
+    "illustrativeNote": "When an event has no verified high-resolution official poster, an illustrative photograph of the discipline or category is shown and clearly labelled.",
+    "legalTitle": "Legal notice & disclaimer",
+    "legalAccuracy": "Málaga Connect provides this schedule for informational purposes only. Times, venues, prices and capacities may be changed at short notice by official organizers.",
+    "legalRights": "Trademarks, trade names, posters and external links belong to their respective owners and are displayed solely for informational and attribution purposes.",
+    "legalTimezone": "All dates and times are shown in mainland Spain official time (Europe/Madrid)."
   }
 }

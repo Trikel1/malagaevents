@@ -674,14 +674,17 @@
       "upcomingSubtitle": "Full sports agenda"
     },
     "cat": {
-      "futbol": "Football",
-      "baloncesto": "Basketball",
-      "atletismo": "Athletics",
+      "futbol": "足球",
+      "baloncesto": "篮球",
+      "atletismo": "田径",
       "natacion": "Swimming",
       "padelTenis": "Padel & tennis",
-      "raqueta": "Racket sports",
+      "raqueta": "球拍运动",
       "aireLibre": "Outdoor activities",
-      "otros": "Other sports"
+      "otros": "其他运动",
+      "acuaticos": "水上运动",
+      "ciclismo": "骑行",
+      "motor": "赛车"
     },
     "stats": {
       "events": "Upcoming events",
@@ -705,9 +708,39 @@
       "badge": "下一场活动",
       "cta": "查看活动",
       "emptyTitle": "暂无已确认的下一场活动",
-      "emptyBody": "我们只发布经过核实的活动。同步期间请查看官方来源。"
+      "emptyBody": "我们只发布经过核实的活动。同步期间请查看官方来源。",
+      "vs": "vs",
+      "addedCalendar": "已保存至日历文件",
+      "emptyBodyClean": "我们每日更新已确认的赛事与体育活动日程。"
     },
-    "resultsSummary": "{{count}} 个结果"
+    "resultsSummary": "{{count}} 个结果",
+    "illustrativeBadge": "示意图片",
+    "categoryCount": "{{count}} 场即将举行",
+    "categoryEmpty": "暂无日程",
+    "filters": {
+      "aria": "体育筛选",
+      "upcoming": "即将举行",
+      "municipality": "市镇",
+      "allMunicipalities": "市镇：全部",
+      "sport": "项目",
+      "sportAria": "选择项目",
+      "allSports": "项目：全部"
+    },
+    "empty": {
+      "todayTitle": "今日暂无比赛或体育活动",
+      "todayHint": "可查看本周末或近期已确认的日程。",
+      "weekendTitle": "本周末暂无体育活动",
+      "weekendHint": "扩大时间范围以查看近期已确认的赛事。",
+      "seeWeekend": "查看本周末",
+      "seeUpcoming": "查看即将举行",
+      "clearFilters": "清除筛选"
+    },
+    "sources": {
+      "aria": "官方体育数据来源",
+      "title": "官方来源",
+      "lastChecked": "最近核验",
+      "footnote": "数据核验自马拉加市政府、马拉加省议会、安达卢西亚自治区、官方俱乐部及体育联合会的公开渠道。"
+    }
   },
   "a11y": {
     "skipToContent": "跳到主要内容"
@@ -811,5 +844,19 @@
       "postponed": "已延期",
       "pending": "待确认"
     }
+  },
+  "footer": {
+    "sourcesAndLegal": "数据来源与法律声明"
+  },
+  "sourcesPage": {
+    "title": "数据来源与法律声明",
+    "subtitle": "Málaga Connect 的公共数据来源、机构署名及使用说明。",
+    "publicDataTitle": "文化日程与开放数据",
+    "publicDataBody": "文化、体育及值班药房信息均来自开放数据门户、马拉加市及各市镇官方日程、剧院、场馆、俱乐部与官方协会。",
+    "illustrativeNote": "若某活动缺少经核验的高清官方海报，系统将展示该运动或类别的示意照片并明确标注。",
+    "legalTitle": "法律声明与免责条款",
+    "legalAccuracy": "Málaga Connect 提供的日程仅供参考。具体时间、场馆、票价及名额可能由官方主办方临时调整。",
+    "legalRights": "所有商标、商业名称、海报及外部链接均归其各自权利人所有，仅用于信息展示与来源署名。",
+    "legalTimezone": "所有日期与时间均以西班牙本土官方时间（Europe/Madrid）显示。"
   }
 }

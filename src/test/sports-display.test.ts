@@ -5,6 +5,8 @@ import {
   isHighQualitySportImage,
   sportItemKind,
   sportPriceState,
+  SPORT_CATEGORY_CARDS,
+  parseSportTeams,
 } from '@/lib/sportsDisplay';
 
 describe('sportImageKey', () => {
@@ -113,5 +115,44 @@ describe('sportPriceState', () => {
   it('never guesses when the source published nothing', () => {
     expect(sportPriceState(null)).toBe('unknown');
     expect(sportPriceState('   ')).toBe('unknown');
+    expect(sportPriceState('TBD')).toBe('unknown');
+    expect(sportPriceState('Check website for pricing.')).toBe('unknown');
+  });
+});
+
+describe('SPORT_CATEGORY_CARDS', () => {
+  it('exposes the 8 distinct discipline photo buckets without overlapping categories', () => {
+    expect(SPORT_CATEGORY_CARDS).toHaveLength(8);
+    const ids = new Set(SPORT_CATEGORY_CARDS.map((c) => c.id));
+    const images = new Set(SPORT_CATEGORY_CARDS.map((c) => c.image));
+    expect(ids.size).toBe(8);
+    expect(images.size).toBe(8);
+
+    const seen = new Set<string>();
+    for (const card of SPORT_CATEGORY_CARDS) {
+      for (const cat of card.categories) {
+        expect(seen.has(cat)).toBe(false);
+        seen.add(cat);
+      }
+    }
+  });
+});
+
+describe('parseSportTeams', () => {
+  it('parses home vs away matchups when real team data exists', () => {
+    expect(parseSportTeams('Unicaja vs. Valencia Basket')).toEqual({
+      home: 'Unicaja',
+      away: 'Valencia Basket',
+    });
+    expect(parseSportTeams('Málaga CF - FC Barcelona')).toEqual({
+      home: 'Málaga CF',
+      away: 'FC Barcelona',
+    });
+  });
+
+  it('returns null when no matchup is provided', () => {
+    expect(parseSportTeams(null)).toBeNull();
+    expect(parseSportTeams('')).toBeNull();
+    expect(parseSportTeams('34º Circuito Provincial de Atletismo')).toBeNull();
   });
 });

@@ -1,48 +1,36 @@
-# Roadmap — Fase 1 (Málaga Connect)
+# Roadmap — Málaga Connect (Plan Deportes + toda la app)
+
+Estados: [ ] pendiente · [~] en curso · [x] hecho
+
+## Fase 1 · Diseño visual de Deportes
+- [x] «Explora por deporte» con 8 tarjetas fotográficas (`src/assets/sports/*.jpg`), degradado inferior, nombre y contador real de próximos eventos (carrusel scroll-snap en móvil, rejilla de 4 columnas en escritorio)
+- [x] Retirar `SportIcon` como ilustración principal en Deportes; mostrar foto de la disciplina con etiqueta discreta «Imagen ilustrativa» cuando no hay imagen oficial
+- [x] Evento destacado arriba con imagen, equipos (local vs visitante si existen), competición, fecha y hora (Europe/Madrid), recinto, «Cómo llegar» y «Añadir al calendario»
+- [x] Chips de filtro sticky al hacer scroll: Hoy · Este finde · Próximos · Gratis (solo si existe) · Municipio · Deporte
+- [x] Sacar fuentes de la parte superior y cuerpo de Deportes; crear `/sources` («Fuentes y aviso legal») enlazada desde el pie de Deportes y el pie global de la app, traducida a los 10 idiomas
+- [x] Esqueletos con la forma real de las tarjetas, transiciones suaves al filtrar y estados vacíos con alternativa accionable
+- [x] Verificación Fase 1 (vitest, Playwright 375 px y 1280 px, claro/oscuro, RTL); lista para revisión humana antes de Fase 2
+
+## Fase 2 · Inventario y cobertura real (esperar OK tras inventario)
+- [ ] Inventario de cada fuente de `sources.ts` (eventos en 60 días, fallos o vacías) y pausa para OK del usuario antes de añadir fuentes nuevas
+- [ ] Reparar fuentes fallidas y ampliar solo con fuentes oficiales reales y permitidas por `robots.txt`
+- [ ] Mantener `sportsDedupe.ts` intacto (solo ampliar con pruebas si hace falta)
+- [ ] Antes/después por deporte y municipio + 5 ejemplos reales con URL de origen
+
+## Fase 3 · Interactividad y fichas
+- [ ] Vista calendario semanal/mensual en `/sports` con puntos de color por deporte
+- [ ] Favoritos (`useSportsFavorites`) con corazón y sección «Mis equipos y deportes»
+- [ ] Ficha de evento completa (cuenta atrás < 7 días, mapa, cómo llegar, entradas, compartir, Google/Apple ICS)
+- [ ] Recintos deportivos con foto, dirección, deportes y agenda propia
+- [ ] Búsqueda tolerante a tildes (`String.normalize('NFD')` en cliente, sin cambios de BD) y alias
+- [ ] Conservar filtros, municipio, búsqueda y scroll al volver desde una ficha
+
+## Fase 4 · Inicio, Eventos, Calendario y Recintos
+- [ ] Aplicar mismo lenguaje visual y retirar fuentes de las zonas superiores
+- [ ] Optimización móvil (imágenes lazy con tamaño reservado, sin peticiones duplicadas entre `/` y `/sports`)
+- [ ] Recorrido móvil completo de cierre (buscar → filtrar → abrir ficha → favorito → volver)
 
 ## Correcciones actuales de recintos
 - [x] Clasificar Cine Albéniz como cine, fuera de salas de conciertos.
 - [x] Renombrar Sala Marte a Classic Malagueta conservando identidad, alias y seis eventos.
 - [x] Verificar nombres y exclusión de Albéniz de Salas en móvil y escritorio, con dos pruebas de clasificación e identidad; no se han añadido nuevas fuentes.
-
-Estados: [ ] pendiente · [~] en curso · [x] hecho
-Etiquetas de entrega: preparado / probado / activo en producción
-
-## 1. Hora de Estepona y desfases
-- [ ] Localizar el evento y sus ocurrencias (solo lectura) y contrastar con la fuente oficial
-- [ ] Identificar la causa real (valor guardado / extractor / zona horaria / presentación)
-- [ ] Migración condicionada por id + valor anterior esperado
-- [ ] Prueba del extractor concreto con el caso que produjo el desfase
-- [ ] Lista de candidatos a desfase (sin clasificarlos como erróneos sin fuente)
-
-## 2. Dependencias y seguridad
-- [ ] Versiones instaladas reales (React Router, Supabase/ws, Recharts/lodash)
-- [ ] Aplicabilidad y riesgo por aviso; actualizaciones selectivas
-- [ ] Documentar lo que exige versión mayor (riesgo + alcance)
-
-## 3. Mapa
-- [ ] Servicio de baldosas: política de uso, caché y límites
-- [ ] Recorridos: ficha→mapa, filtros, cierre de tarjeta, geolocalización denegada, atribución
-- [ ] Uso real de Leaflet, react-leaflet, MapLibre y Google Maps (cargadores incluidos)
-
-## 4. Fuentes
-- [ ] Inventario con todas las fuentes conocidas
-- [ ] Cifras finales: inventariadas / comprobadas / bloqueadas / pendientes
-
-## 5. Entradas e inscripciones
-- [ ] Destinos y dominio visible
-
-## 6. Miniaturas
-- [ ] 2 imágenes de muestra aplicadas en tarjetas reales (móvil)
-- [ ] Revisar imágenes deportivas existentes
-- [ ] Resolución de cartel en ingestión/proceso controlado, con procedencia guardada
-- [ ] Componente compartido: imagen protagonista, cartel completo, etiqueta discreta
-- [ ] Rendimiento: dimensiones reservadas, carga diferida, prioridad
-
-## 7. Pruebas
-- [ ] Cobertura real de navegador frente a pruebas de componentes
-
-## 8. Cierre
-- [ ] Capturas antes/después móvil y escritorio, en español
-- [ ] Tipos, pruebas y compilación
-- [ ] Resumen de 8 puntos + fase 2 preparada

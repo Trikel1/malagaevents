@@ -674,14 +674,17 @@
       "upcomingSubtitle": "Full sports agenda"
     },
     "cat": {
-      "futbol": "Football",
-      "baloncesto": "Basketball",
-      "atletismo": "Athletics",
+      "futbol": "Futebol",
+      "baloncesto": "Basquetebol",
+      "atletismo": "Atletismo",
       "natacion": "Swimming",
       "padelTenis": "Padel & tennis",
-      "raqueta": "Racket sports",
+      "raqueta": "Raquete",
       "aireLibre": "Outdoor activities",
-      "otros": "Other sports"
+      "otros": "Outros desportos",
+      "acuaticos": "Aquáticos",
+      "ciclismo": "Ciclismo",
+      "motor": "Motor"
     },
     "stats": {
       "events": "Upcoming events",
@@ -705,9 +708,39 @@
       "badge": "Próximo evento",
       "cta": "Ver evento",
       "emptyTitle": "Ainda não há um próximo evento confirmado",
-      "emptyBody": "Só publicamos atividades verificadas. Consulte as fontes oficiais enquanto sincronizamos."
+      "emptyBody": "Só publicamos atividades verificadas. Consulte as fontes oficiais enquanto sincronizamos.",
+      "vs": "vs",
+      "addedCalendar": "Evento guardado para o teu calendário",
+      "emptyBodyClean": "Atualizamos a agenda desportiva todos os dias com jogos e provas confirmadas."
     },
-    "resultsSummary": "{{count}} resultados"
+    "resultsSummary": "{{count}} resultados",
+    "illustrativeBadge": "Imagem ilustrativa",
+    "categoryCount": "{{count}} próximos",
+    "categoryEmpty": "Sem próximos",
+    "filters": {
+      "aria": "Filtros de desporto",
+      "upcoming": "Próximos",
+      "municipality": "Município",
+      "allMunicipalities": "Município: Todos",
+      "sport": "Desporto",
+      "sportAria": "Selecionar desporto",
+      "allSports": "Desporto: Todos"
+    },
+    "empty": {
+      "todayTitle": "Não há jogos nem atividades hoje",
+      "todayHint": "Consulta a agenda deste fim de semana ou dos próximos dias.",
+      "weekendTitle": "Não há atividades neste fim de semana",
+      "weekendHint": "Alarga o intervalo para veres os próximos encontros confirmados.",
+      "seeWeekend": "Ver este fim de semana",
+      "seeUpcoming": "Ver próximos",
+      "clearFilters": "Limpar filtros"
+    },
+    "sources": {
+      "aria": "Fontes oficiais de dados desportivos",
+      "title": "Fontes oficiais",
+      "lastChecked": "Última verificação",
+      "footnote": "Dados verificados a partir de fontes públicas da Câmara Municipal de Málaga, Diputación de Málaga, Junta de Andalucía, clubes e federações oficiais."
+    }
   },
   "a11y": {
     "skipToContent": "Ir para o conteúdo principal"
@@ -811,5 +844,19 @@
       "postponed": "Adiado",
       "pending": "Por confirmar"
     }
+  },
+  "footer": {
+    "sourcesAndLegal": "Fontes e aviso legal"
+  },
+  "sourcesPage": {
+    "title": "Fontes e aviso legal",
+    "subtitle": "Origem dos dados públicos, atribuição institucional e condições de utilização do Málaga Connect.",
+    "publicDataTitle": "Agendas culturais e dados abertos",
+    "publicDataBody": "A informação cultural, desportiva e de farmácias provém exclusivamente de portais de dados abertos, agendas municipais de Málaga e província, teatros, salas, clubes e federações oficiais.",
+    "illustrativeNote": "Quando um evento não dispõe de cartaz oficial verificado em alta resolução, é apresentada uma fotografia ilustrativa da modalidade ou categoria devidamente identificada.",
+    "legalTitle": "Aviso legal e responsabilidade",
+    "legalAccuracy": "O Málaga Connect disponibiliza esta agenda apenas a título informativo. Horários, recintos, preços e lotações podem ser alterados pelos organizadores oficiais.",
+    "legalRights": "Marcas, nomes comerciais, cartazes e ligações externas pertencem aos respetivos titulares e são apresentados apenas para fins informativos e de atribuição.",
+    "legalTimezone": "Todas as datas e horas são apresentadas no horário oficial de Espanha peninsular (Europe/Madrid)."
   }
 }
