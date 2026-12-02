@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures/app';
+import { test, expect, waitForWebFonts } from './fixtures/app';
 
 for (const language of ['es', 'en', 'de', 'ar']) {
   test.describe(language, () => {
@@ -9,6 +9,8 @@ for (const language of ['es', 'en', 'de', 'ar']) {
         await page.goto('/');
         const buttons = page.locator('header button[aria-pressed]');
         await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
+        // Measure with the final font; a fallback-font box differs by subpixels.
+        await waitForWebFonts(page);
         const before = await buttons.first().boundingBox();
         expect(before).not.toBeNull();
         if (!before) throw new Error('Selector no visible');

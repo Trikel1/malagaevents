@@ -652,6 +652,14 @@
   transition: color 260ms var(--liquid-ease), transform 260ms var(--liquid-ease), background-color 320ms var(--liquid-ease);
 }
 
+/* `overflow: hidden` drops the automatic flex minimum to 0, so a crowded dock
+   (e.g. Arabic on a 393px iPhone) shrank every item below its label. Only
+   multi-word labels may give up width by wrapping. Below 360px not even the
+   min-content widths fit, so shrinking beats pushing items out of the dock. */
+@media (min-width: 360px) {
+  .bottom-nav-item { min-width: min-content; }
+}
+
 .bottom-nav-active-surface {
   position: absolute;
   inset: 4px 6px;
