@@ -129,15 +129,55 @@
 
 /* ── Deportes Fase 1 · Hero, filtros sticky y tarjetas fotográficas ───────── */
 .scope :global(.sports-featured-layout) { display: grid; }
+.scope :global(.sports-featured-card .home-event-image) {
+  width: 100%;
+  height: 144px;
+  aspect-ratio: auto;
+}
+.scope :global(.sports-featured-body) { padding: 12px 14px; }
+.scope :global(.sports-featured-card h2) {
+  font-size: 19px;
+  line-height: 1.2;
+  margin: 2px 0 6px;
+}
+.scope :global(.sports-featured-meta) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+.scope :global(.sports-sticky-bar + .sports-featured-card),
+.scope :global(.sports-sticky-bar + .home-notice) {
+  margin-top: 16px;
+}
+.scope :global(.sports-featured-card + section) {
+  margin-top: 24px;
+}
 @media (min-width: 768px) {
   .scope :global(.sports-featured-layout) {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-columns: minmax(220px, 310px) minmax(0, 1fr);
     align-items: stretch;
   }
-  .scope :global(.sports-featured-layout .home-event-image) {
+  .scope :global(.sports-featured-card .home-event-image) {
     height: 100%;
     aspect-ratio: auto;
-    min-height: 280px;
+    min-height: 172px;
+    max-height: 210px;
+  }
+  .scope :global(.sports-featured-body) { padding: 16px 22px; }
+  .scope :global(.sports-featured-card h2) {
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 2px 0 8px;
+  }
+  .scope :global(.sports-featured-meta) { font-size: 14px; }
+}
+@media (min-width: 1024px) {
+  .scope :global(.sports-featured-card h2) {
+    font-size: 24px;
   }
 }
 

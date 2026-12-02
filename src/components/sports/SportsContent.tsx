@@ -345,26 +345,7 @@ const SportsContent = () => {
 
   return (
     <>
-      {/* 1. Evento destacado arriba */}
-      {isLoading ? (
-        <SportsFeaturedSkeleton />
-      ) : isError ? null : nextEvent ? (
-        <SportsFeaturedCard
-          event={nextEvent}
-          isToday={nextEvent.start_at.slice(0, 10) === todayDate}
-        />
-      ) : (
-        <section className="home-notice" aria-labelledby="sports-featured-empty">
-          <h2 id="sports-featured-empty" className="home-section-title">
-            {t('sportsHome.next.emptyTitle', 'Todavía no hay un próximo evento confirmado')}
-          </h2>
-          <p className="home-note">
-            {t('sportsHome.next.emptyBodyClean', 'Actualizamos la agenda deportiva cada día con encuentros y pruebas confirmadas.')}
-          </p>
-        </section>
-      )}
-
-      {/* 2. Chips de filtro sticky al hacer scroll */}
+      {/* 1. Chips de filtro sticky arriba */}
       <SportsStickyFilters
         timeFilter={timeFilter}
         onTimeChange={(v) => {
@@ -383,6 +364,25 @@ const SportsContent = () => {
         selectedTile={selectedTile}
         onTileChange={handleSportSelect}
       />
+
+      {/* 2. Evento destacado compacto */}
+      {isLoading ? (
+        <SportsFeaturedSkeleton />
+      ) : isError ? null : nextEvent ? (
+        <SportsFeaturedCard
+          event={nextEvent}
+          isToday={nextEvent.start_at.slice(0, 10) === todayDate}
+        />
+      ) : (
+        <section className="home-notice" aria-labelledby="sports-featured-empty">
+          <h2 id="sports-featured-empty" className="home-section-title">
+            {t('sportsHome.next.emptyTitle', 'Todavía no hay un próximo evento confirmado')}
+          </h2>
+          <p className="home-note">
+            {t('sportsHome.next.emptyBodyClean', 'Actualizamos la agenda deportiva cada día con encuentros y pruebas confirmadas.')}
+          </p>
+        </section>
+      )}
 
       {/* 3. Explora por deporte: 8 tarjetas fotográficas */}
       <SportsExploreGrid
