@@ -10,6 +10,8 @@ import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import { formatMadrid } from '@/lib/madridTime';
 import { hasExplicitTime } from '@/lib/eventTime';
 import { isHighQualitySportImage, resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
+import { resolveSportsMatchupCrests } from '@/lib/sportsClubCrests';
+import SportsMatchupVisual from '@/components/sports/SportsMatchupVisual';
 
 const locales: Record<string, Locale> = {
   es, en: enUS, de, fr, it, pt, ja, zh: zhCN, ru, ar,
@@ -46,11 +48,15 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
   const fallbackImage = resolveSportImage(null, event.sport);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [verifiedSrc, setVerifiedSrc] = useState<string | null>(null);
+  const [crestBroken, setCrestBroken] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
   const imageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const imageFailed = !image.illustrative && failedSrc === image.src;
   const displayedImage = imageFailed ? fallbackImage : image;
   const imageReady = displayedImage.illustrative || verifiedSrc === displayedImage.src;
+  const matchupCrests = displayedImage.illustrative && !crestBroken
+    ? resolveSportsMatchupCrests(cleanTitle, event.teams, event.sport)
+    : null;
   useEffect(() => {
     const element = imageRef.current;
     if (!element || displayedImage.illustrative) return;
@@ -85,38 +91,49 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
         className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
       >
         <div className="relative bg-muted/40">
-          <img
-            ref={imageRef}
-            src={displayedImage.src}
-            onLoad={(e) => {
-              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
-              imageTimeoutRef.current = null;
-              if (displayedImage.illustrative) return;
-              const { naturalWidth, naturalHeight } = e.currentTarget;
-              if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
-                setVerifiedSrc(displayedImage.src);
-              } else {
-                setFailedSrc(displayedImage.src);
-              }
-            }}
-            onError={() => {
-              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
-              imageTimeoutRef.current = null;
-              if (!displayedImage.illustrative) setFailedSrc(displayedImage.src);
-            }}
-            alt={displayedImage.illustrative
-              ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
-              : cleanTitle}
-            loading="lazy"
-            decoding="async"
-            width={1088}
-            height={608}
-            className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
-          />
+          {matchupCrests ? (
+            <div className="w-full aspect-[16/9]">
+              <SportsMatchupVisual
+                matchup={matchupCrests}
+                sport={event.sport}
+                variant="featured"
+                onCrestError={() => setCrestBroken(true)}
+              />
+            </div>
+          ) : (
+            <img
+              ref={imageRef}
+              src={displayedImage.src}
+              onLoad={(e) => {
+                if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+                imageTimeoutRef.current = null;
+                if (displayedImage.illustrative) return;
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
+                  setVerifiedSrc(displayedImage.src);
+                } else {
+                  setFailedSrc(displayedImage.src);
+                }
+              }}
+              onError={() => {
+                if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+                imageTimeoutRef.current = null;
+                if (!displayedImage.illustrative) setFailedSrc(displayedImage.src);
+              }}
+              alt={displayedImage.illustrative
+                ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
+                : cleanTitle}
+              loading="lazy"
+              decoding="async"
+              width={1088}
+              height={608}
+              className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
+            />
+          )}
           <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-semibold">
             {kindLabel}
           </span>
-          {displayedImage.illustrative && (
+          {displayedImage.illustrative && !matchupCrests && (
             <span
               className="absolute right-2 bottom-2 rounded-md bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur-sm"
               aria-hidden="true"

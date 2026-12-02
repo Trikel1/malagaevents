@@ -27,13 +27,26 @@ describe('sportsClubCrests', () => {
     expect(madrid?.away.slug).toBe('real-madrid-basket');
 
     const joventut = resolveSportsMatchupCrests('Unicaja vs Asisa Joventut', null, 'baloncesto');
-    expect(joventut?.away.slug).toBe('joventut-badalona');
+    expect(joventut?.away.slug).toBe('joventut-badalona-dark');
+
+    const breogan = resolveSportsMatchupCrests('Unicaja vs Río Breogán', null, 'baloncesto');
+    expect(breogan?.away.slug).toBe('rio-breogan');
+
+    const utena = resolveSportsMatchupCrests('Unicaja vs BC Juventus Utena', null, 'baloncesto');
+    expect(utena?.away.slug).toBe('bc-juventus-utena');
+
+    const ardoi = resolveSportsMatchupCrests('Unicaja Mijas vs Osés Construcción', 'Unicaja Mijas vs Osés Construcción', 'baloncesto');
+    expect(ardoi?.home.slug).toBe('unicaja-baloncesto');
+    expect(ardoi?.away.slug).toBe('oses-construccion-ardoi');
+
+    const maristas = resolveSportsMatchupCrests('Unicaja Mijas vs Sparking Truth Maristas', null, 'baloncesto');
+    expect(maristas?.away.slug).toBe('maristas-coruna');
   });
 
   it('returns null when either club lacks a verified crest so the discipline photo fallback stays active', () => {
     expect(resolveClubCrest('Equipo Inventado FC', 'futbol')).toBeNull();
     expect(
-      resolveSportsMatchupCrests('Unicaja Mijas vs Osés Construcción', 'Unicaja Mijas vs Osés Construcción', 'baloncesto'),
+      resolveSportsMatchupCrests('Unicaja vs Club Sin Escudo BC', 'Unicaja vs Club Sin Escudo BC', 'baloncesto'),
     ).toBeNull();
     expect(
       resolveSportsMatchupCrests('Carrera de Navidad de Fuengirola', null, 'atletismo'),

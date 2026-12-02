@@ -135,7 +135,7 @@ export default function SportsHomeCard({ event, compact = false, isFavorite, onT
   return (
     <article className={`home-event-card ${compact ? 'home-event-card-compact' : ''}`} data-image="true">
       <Link to={`/sports/${event.id}`} aria-labelledby={titleId} className="home-event-link">
-        <SportsHomeImage event={event} compact />
+        <SportsHomeImage event={event} compact={compact} />
         <div className="home-event-content">
           <p className="home-category">{t(`sports.${event.sport}`, event.sport)}</p>
           <h3 id={titleId}>{title}</h3>

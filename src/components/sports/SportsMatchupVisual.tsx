@@ -71,12 +71,12 @@ export default function SportsMatchupVisual({
       <div className="sports-matchup-scrim" aria-hidden="true" />
       <div className="sports-matchup-stage" aria-hidden="true">
         <div className="sports-matchup-side">
-          <span className="sports-matchup-medallion">
+          <span className="sports-matchup-crest">
             <img
               src={matchup.home.logoUrl}
               alt=""
-              width={192}
-              height={192}
+              width={256}
+              height={256}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
               onError={handleError}
@@ -90,12 +90,12 @@ export default function SportsMatchupVisual({
         <span className="sports-matchup-vs">{t('sportsHome.next.vs', 'VS')}</span>
 
         <div className="sports-matchup-side">
-          <span className="sports-matchup-medallion">
+          <span className="sports-matchup-crest">
             <img
               src={matchup.away.logoUrl}
               alt=""
-              width={192}
-              height={192}
+              width={256}
+              height={256}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
               onError={handleError}
