@@ -1,6 +1,6 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Building2, ChevronRight, CalendarDays, Sparkles,
   MapPin, Megaphone, CalendarClock, Trophy, Waves, Trees, Dumbbell,
@@ -26,6 +26,7 @@ import OfficialSourcesPanel from '@/components/sports/OfficialSourcesPanel';
 import SportsAgenda from '@/components/sports/SportsAgenda';
 
 const TIMEZONE = 'Europe/Madrid';
+const MUNICIPALITY_PARAM = 'municipio';
 
 type TimeFilter = 'today' | 'weekend' | 'upcoming';
 
@@ -133,7 +134,17 @@ const SportsContent = () => {
   const [selectedTile, setSelectedTile] = useState<string | 'all'>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('upcoming');
   const [selectedVenueNames, setSelectedVenueNames] = useState<string[]>([]);
-  const [selectedMunicipality, setSelectedMunicipality] = useState<string | 'all'>('all');
+  // El municipio vive en la URL (?municipio=) para que «Volver» desde un partido lo conserve.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedMunicipality = searchParams.get(MUNICIPALITY_PARAM)?.trim() || 'all';
+  const setSelectedMunicipality = useCallback((value: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === 'all') next.delete(MUNICIPALITY_PARAM);
+      else next.set(MUNICIPALITY_PARAM, value);
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }, [setSearchParams]);
   const [searchQ, setSearchQ] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
