@@ -858,5 +858,13 @@
     "legalAccuracy": "Málaga Connect 提供的日程仅供参考。具体时间、场馆、票价及名额可能由官方主办方临时调整。",
     "legalRights": "所有商标、商业名称、海报及外部链接均归其各自权利人所有，仅用于信息展示与来源署名。",
     "legalTimezone": "所有日期与时间均以西班牙本土官方时间（Europe/Madrid）显示。"
+  },
+  "sportsEvents": {
+    "kicker": "体育日程",
+    "title": "体育赛事",
+    "search": "搜索比赛、球队或场馆",
+    "count": "{{count}} 场活动",
+    "emptyTitle": "没有符合筛选条件的活动",
+    "clear": "清除筛选"
   }
 }

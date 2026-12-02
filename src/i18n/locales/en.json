@@ -1003,5 +1003,13 @@
     "legalAccuracy": "Málaga Connect provides this schedule for informational purposes only. Times, venues, prices and capacities may be changed at short notice by official organizers.",
     "legalRights": "Trademarks, trade names, posters and external links belong to their respective owners and are displayed solely for informational and attribution purposes.",
     "legalTimezone": "All dates and times are shown in mainland Spain official time (Europe/Madrid)."
+  },
+  "sportsEvents": {
+    "kicker": "Sports agenda",
+    "title": "Sports events",
+    "search": "Search matches, teams or venues",
+    "count": "{{count}} events",
+    "emptyTitle": "No events match these filters",
+    "clear": "Clear filters"
   }
 }

@@ -1000,5 +1000,13 @@
     "legalAccuracy": "Málaga Connect stellt diesen Kalender ausschließlich zu Informationszwecken bereit. Zeiten, Spielstätten, Preise und Kapazitäten können von den Veranstaltern kurzfristig geändert werden.",
     "legalRights": "Marken, Handelsnamen, Plakate und externe Links gehören ihren jeweiligen Rechteinhabern und dienen ausschließlich der Information und Quellenangabe.",
     "legalTimezone": "Alle Datums- und Zeitangaben erfolgen in spanischer Festlandzeit (Europe/Madrid)."
+  },
+  "sportsEvents": {
+    "kicker": "Sportkalender",
+    "title": "Sportveranstaltungen",
+    "search": "Spiele, Teams oder Orte suchen",
+    "count": "{{count}} Veranstaltungen",
+    "emptyTitle": "Keine Veranstaltungen mit diesen Filtern",
+    "clear": "Filter entfernen"
   }
 }

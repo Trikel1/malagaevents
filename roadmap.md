@@ -34,3 +34,10 @@ Estados: [ ] pendiente · [~] en curso · [x] hecho
 - [x] Clasificar Cine Albéniz como cine, fuera de salas de conciertos.
 - [x] Renombrar Sala Marte a Classic Malagueta conservando identidad, alias y seis eventos.
 - [x] Verificar nombres y exclusión de Albéniz de Salas en móvil y escritorio, con dos pruebas de clasificación e identidad; no se han añadido nuevas fuentes.
+
+## Repaso Deportes (plan aprobado)
+- [x] Eventos deportivos con partidos reales, filtros, agrupado por día y estado vacío útil
+- [x] Calendario y Perfil en verde en modo Deportes
+- [ ] Recintos: foto del deporte principal como respaldo (sin fotos inventadas de recintos), mapa por UUID con respaldo por nombre, WebP <150 KB y tamaño reservado, campo para foto real con crédito en «Fuentes y aviso legal»
+- [ ] Barrido de azules restantes en toda la sección (claro/oscuro) y capturas ES/EN/DE/AR
+- [ ] No debilitar E2E existentes de Deportes (municipio, selector, imágenes)

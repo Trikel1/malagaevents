@@ -24,7 +24,7 @@ const MainLayout = () => {
    * Routes that belong to the (independent) Deportes module. Shared routes
    * such as /map, /calendar or /pharmacies keep the global theme untouched.
    */
-  const SPORTS_ROUTES = ['home', 'events', 'venues'];
+  const SPORTS_ROUTES = ['home', 'events', 'venues', 'calendar', 'profile'];
   // `/sports` always belongs to Deportes, even on a first visit where the
   // persisted mode is still `eventos` (otherwise the dark hero never loads and
   // its light-on-dark text renders white on white).
@@ -54,7 +54,7 @@ const MainLayout = () => {
       className={cn(
         'min-h-screen relative',
         isSportsSection ? 'sports-theme bg-background' : 'bg-background',
-        isEditorialHome && homeStyles.scope,
+        (isEditorialHome || (isSportsSection && routeKey === 'events')) && homeStyles.scope,
       )}
       data-mode={appMode}
       data-route={routeKey}

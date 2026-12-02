@@ -1028,5 +1028,13 @@
     "legalAccuracy": "Málaga Connect ofrece esta agenda con carácter meramente informativo. Los horarios, recintos, precios y aforos pueden sufrir cambios de última hora por parte de los organizadores oficiales.",
     "legalRights": "Las marcas, nombres comerciales, carteles y enlaces externos pertenecen a sus respectivos titulares y se muestran únicamente con fines informativos y de atribución.",
     "legalTimezone": "Todas las fechas y horas se muestran en horario oficial de España peninsular (Europe/Madrid)."
+  },
+  "sportsEvents": {
+    "kicker": "Agenda deportiva",
+    "title": "Eventos deportivos",
+    "search": "Buscar partidos, equipos o recintos",
+    "count": "{{count}} eventos",
+    "emptyTitle": "No hay eventos con estos filtros",
+    "clear": "Quitar filtros"
   }
 }

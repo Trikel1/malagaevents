@@ -964,3 +964,8 @@
 }
 
 
+
+/* Deportes: los encabezados con degradado de marca (Perfil, etc.) usan la gama verde. */
+.sports-theme .bg-gradient-hero {
+  background-image: linear-gradient(160deg, hsl(170 45% 19%), hsl(161 94% 24%) 60%, hsl(175 50% 12%));
+}
