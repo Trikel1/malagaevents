@@ -41,9 +41,12 @@ const Index = () => {
 
   // `/sports` is the shareable address of the sports section: opening it (or
   // coming back to it from a detail page) must land in Deportes.
+  // Runs only when the route changes, not when the mode does: React Router 7
+  // performs navigate() inside a transition, so right after tapping «Eventos»
+  // the pathname is still `/sports` and a mode-dependent effect would undo it.
   useEffect(() => {
-    if (pathname === '/sports' && appMode !== 'deportes') setAppMode('deportes');
-  }, [pathname, appMode, setAppMode]);
+    if (pathname === '/sports') setAppMode('deportes');
+  }, [pathname, setAppMode]);
 
   const switchMode = (mode: 'eventos' | 'deportes') => {
     setAppMode(mode);
