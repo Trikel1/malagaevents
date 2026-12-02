@@ -16,6 +16,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSportsEvent } from '@/hooks/useSportsEvent';
 import { useSportsFavoriteIds, useToggleSportsFavorite } from '@/hooks/useSportsFavorites';
 import { isHighQualitySportImage, resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
+import { resolveSportsMatchupCrests } from '@/lib/sportsClubCrests';
+import SportsMatchupVisual from '@/components/sports/SportsMatchupVisual';
 import { resolveTicketAction, buildDirectionsUrl } from '@/lib/eventLinks';
 import { resolvePoint } from '@/lib/venueCoords';
 import { formatMadrid } from '@/lib/madridTime';
@@ -39,6 +41,7 @@ const SportEventDetailPage = () => {
   const toggleFavorite = useToggleSportsFavorite();
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [verifiedImageSrc, setVerifiedImageSrc] = useState<string | null>(null);
+  const [crestBroken, setCrestBroken] = useState(false);
   const detailImageRef = useRef<HTMLImageElement>(null);
 
   const locale = resolveDateLocale(i18n.language);
@@ -63,8 +66,11 @@ const SportEventDetailPage = () => {
     const directions = event.locationVerified
       ? buildDirectionsUrl({ point, address: event.address, venueName: event.venue_name })
       : null;
-    return { image, kind, price, ticket, directions, sourceName };
-  }, [event, failedImageUrl]);
+    const matchupCrests = image.illustrative && !crestBroken
+      ? resolveSportsMatchupCrests(resolveSportDisplayTitle(event.title, event.teams), event.teams, event.sport_category)
+      : null;
+    return { image, matchupCrests, kind, price, ticket, directions, sourceName };
+  }, [event, failedImageUrl, crestBroken]);
 
   const detailImageSrc = view?.image.src ?? null;
   const detailImageIllustrative = view?.image.illustrative ?? true;
@@ -192,31 +198,43 @@ const SportEventDetailPage = () => {
 
       <main className="mx-auto w-full max-w-[880px] p-4 space-y-5">
         <figure className="overflow-hidden rounded-2xl border border-border/60 bg-muted/40">
-          <img
-            ref={detailImageRef}
-            src={view.image.src}
-            onLoad={(e) => {
-              if (view.image.illustrative) return;
-              const { naturalWidth, naturalHeight } = e.currentTarget;
-              if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
-                setVerifiedImageSrc(view.image.src);
-              } else {
-                setFailedImageUrl(event.image_url);
-              }
-            }}
-            onError={() => { if (!view.image.illustrative) setFailedImageUrl(event.image_url); }}
-            alt={view.image.illustrative
-              ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
-              : title}
-            className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${detailImageReady ? 'opacity-100' : 'opacity-0'}`}
-            decoding="async"
-            width={1088}
-            height={608}
-          />
-          {view.image.illustrative && (
-            <figcaption className="px-3 py-1.5 text-[11px] text-muted-foreground bg-muted/50">
-              {t('sportsDetail.illustrative', 'Imagen ilustrativa: no es el cartel del evento.')}
-            </figcaption>
+          {view.matchupCrests ? (
+            <SportsMatchupVisual
+              matchup={view.matchupCrests}
+              sport={event.sport_category}
+              variant="hero"
+              priority
+              onCrestError={() => setCrestBroken(true)}
+            />
+          ) : (
+            <>
+              <img
+                ref={detailImageRef}
+                src={view.image.src}
+                onLoad={(e) => {
+                  if (view.image.illustrative) return;
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
+                    setVerifiedImageSrc(view.image.src);
+                  } else {
+                    setFailedImageUrl(event.image_url);
+                  }
+                }}
+                onError={() => { if (!view.image.illustrative) setFailedImageUrl(event.image_url); }}
+                alt={view.image.illustrative
+                  ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
+                  : title}
+                className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${detailImageReady ? 'opacity-100' : 'opacity-0'}`}
+                decoding="async"
+                width={1088}
+                height={608}
+              />
+              {view.image.illustrative && (
+                <figcaption className="px-3 py-1.5 text-[11px] text-muted-foreground bg-muted/50">
+                  {t('sportsDetail.illustrative', 'Imagen ilustrativa: no es el cartel del evento.')}
+                </figcaption>
+              )}
+            </>
           )}
         </figure>
 

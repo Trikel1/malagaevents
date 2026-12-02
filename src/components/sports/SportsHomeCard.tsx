@@ -7,6 +7,8 @@ import { formatEventWhen, hasExplicitTime } from '@/lib/eventTime';
 import { madridDayKey } from '@/lib/madridTime';
 import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import { isHighQualitySportImage, resolveSportImage, sportPriceState, sportsPlaceLabel } from '@/lib/sportsDisplay';
+import { resolveSportsMatchupCrests } from '@/lib/sportsClubCrests';
+import SportsMatchupVisual from '@/components/sports/SportsMatchupVisual';
 import { IMAGE_LOAD_TIMEOUT_MS } from '@/components/events/EventImage';
 
 type SportsHomeEvent = SportEvent & { price_info?: string | null };
@@ -36,6 +38,10 @@ export function SportsHomeImage({ event, compact = false, priority = false, onUn
   const isFailed = !image.illustrative && failedSrc === image.src;
   const displayed = isFailed ? fallbackImage : image;
   const cleanTitle = resolveSportDisplayTitle(event.title, event.teams);
+  const [crestBroken, setCrestBroken] = useState(false);
+  const matchupCrests = displayed.illustrative && !crestBroken
+    ? resolveSportsMatchupCrests(cleanTitle, event.teams, event.sport)
+    : null;
 
   // A request that never settles must not leave an empty frame: give up after
   // the same budget as EventImage. Once failed, the <img> unmounts, so a late
@@ -58,39 +64,52 @@ export function SportsHomeImage({ event, compact = false, priority = false, onUn
   return (
     <figure
       className="home-event-image"
-      data-illustrative={displayed.illustrative}
+      data-illustrative={matchupCrests ? false : displayed.illustrative}
+      data-matchup={Boolean(matchupCrests)}
       data-failed={isFailed}
     >
-      <img
-        key={displayed.src}
-        src={displayed.src}
-        alt={displayed.illustrative
-          ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
-          : cleanTitle}
-        width={1088}
-        height={608}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : undefined}
-        decoding="async"
-        className="h-full w-full object-cover"
-        onLoad={(e) => {
-          settle();
-          if (displayed.illustrative) return;
-          const { naturalWidth, naturalHeight } = e.currentTarget;
-          if (!isHighQualitySportImage(naturalWidth, naturalHeight)) markFailed(displayed.src);
-        }}
-        onError={() => {
-          settle();
-          if (!displayed.illustrative) markFailed(displayed.src);
-        }}
-      />
-      {displayed.illustrative && (
-        <span
-          className={compact ? 'home-illustration-label' : 'sports-illustrative-pill'}
-          aria-hidden="true"
-        >
-          {t('sportsHome.illustrativeBadge', 'Imagen ilustrativa')}
-        </span>
+      {matchupCrests ? (
+        <SportsMatchupVisual
+          matchup={matchupCrests}
+          sport={event.sport}
+          variant={compact ? 'compact' : 'featured'}
+          priority={priority}
+          onCrestError={() => setCrestBroken(true)}
+        />
+      ) : (
+        <>
+          <img
+            key={displayed.src}
+            src={displayed.src}
+            alt={displayed.illustrative
+              ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
+              : cleanTitle}
+            width={1088}
+            height={608}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
+            decoding="async"
+            className="h-full w-full object-cover"
+            onLoad={(e) => {
+              settle();
+              if (displayed.illustrative) return;
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (!isHighQualitySportImage(naturalWidth, naturalHeight)) markFailed(displayed.src);
+            }}
+            onError={() => {
+              settle();
+              if (!displayed.illustrative) markFailed(displayed.src);
+            }}
+          />
+          {displayed.illustrative && (
+            <span
+              className={compact ? 'home-illustration-label' : 'sports-illustrative-pill'}
+              aria-hidden="true"
+            >
+              {t('sportsHome.illustrativeBadge', 'Imagen ilustrativa')}
+            </span>
+          )}
+        </>
       )}
     </figure>
   );
