@@ -3,8 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30000,
-  // Run CI browser checks serially to isolate resource/focus contention.
-  workers: process.env.CI ? 1 : undefined,
+  // CI splits projects across jobs (see .github/workflows/qa.yml); each job
+  // runs a few workers. PW_WORKERS overrides the CI default.
+  workers: process.env.CI ? Number(process.env.PW_WORKERS) || 3 : undefined,
 
   use: {
     baseURL: 'http://127.0.0.1:8080',

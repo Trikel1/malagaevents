@@ -7,12 +7,20 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  qa:
-    # Native WebKit matches Safari more closely; Linux WPE has shown long
-    # animation-frame stalls in our retained traces (playwright#33057).
-    runs-on: macos-15
+  unit-build:
+    name: unit + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QA_PART: unit-build
+      QA_STAGES: unit,build,e2e-list
 
     steps:
       - name: Checkout
@@ -27,11 +35,129 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+      - name: Unit tests, build and E2E inventory
+        run: node scripts/qa-report.mjs
 
-      - name: Run full QA
-        run: npm run qa
+      - name: Upload partial result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-part-unit-build
+          path: .qa/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
+  e2e:
+    name: e2e (${{ matrix.part }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Desktop Chrome runs on Chromium, which is reliable on Linux.
+          - part: desktop
+            os: ubuntu-latest
+            browser: chromium
+            args: --project=desktop
+          # WebKit stays on macOS: native WebKit matches Safari more closely;
+          # Linux WPE has shown long animation-frame stalls in our retained
+          # traces (playwright#33057).
+          - part: iphone
+            os: macos-15
+            browser: webkit
+            args: --project=iphone
+          - part: ipad
+            os: macos-15
+            browser: webkit
+            args: --project=ipad
+    env:
+      QA_PART: ${{ matrix.part }}
+      QA_STAGES: e2e
+      QA_E2E_ARGS: ${{ matrix.args }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve Playwright version
+        id: pw
+        shell: bash
+        run: |
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            echo "path=$HOME/Library/Caches/ms-playwright" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=$HOME/.cache/ms-playwright" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pw.outputs.path }}
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
+
+      # Downloads are skipped on a cache hit; --with-deps still installs the
+      # Linux system libraries (no-op on macOS).
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Playwright E2E
+        run: node scripts/qa-report.mjs
+
+      - name: Upload partial result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-part-${{ matrix.part }}
+          path: |
+            .qa/
+            test-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # Required by the `main` branch protection: keep this job id/name `qa`.
+  qa:
+    name: qa
+    if: always()
+    needs: [unit-build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download partial results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qa-part-*
+          path: qa-parts
+
+      - name: Build QA report
+        env:
+          QA_EXPECTED_PARTS: desktop iphone ipad
+        run: node scripts/qa-report.mjs --aggregate qa-parts
+
+      - name: Publish summary
+        if: always()
+        run: '[ -f qa-report.md ] && cat qa-report.md >> "$GITHUB_STEP_SUMMARY" || true'
 
       - name: Upload QA report
         if: always()
@@ -40,7 +166,13 @@ jobs:
           name: qa-report
           path: |
             qa-report.md
-            .qa/*.log
-            test-results/
+            qa-parts/
           include-hidden-files: true
           if-no-files-found: ignore
+
+      - name: Check job results
+        if: always()
+        run: |
+          echo "unit-build: ${{ needs.unit-build.result }}"
+          echo "e2e:        ${{ needs.e2e.result }}"
+          [ "${{ needs.unit-build.result }}" = "success" ] && [ "${{ needs.e2e.result }}" = "success" ]
