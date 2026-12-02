@@ -1,7 +1,7 @@
 
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Calendar, Pill, ChevronRight, Sparkles, Baby,
   Map as MapIcon, Heart, X,
@@ -23,6 +23,8 @@ import SEO from '@/components/common/SEO';
 import { MUNICIPALITIES, VENUE_ZONES } from '@/lib/venuesCatalog';
 
 const SportsContent = lazy(() => import('@/components/sports/SportsContent'));
+/** Mismo nombre de parámetro que lee SportsContent. */
+const SPORTS_SEARCH_PARAM = 'q';
 
 
 
@@ -35,6 +37,7 @@ const Index = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [, setSearchParams] = useSearchParams();
 
   const { appMode, setAppMode } = useAppMode();
   const { isAuthenticated } = useAuthContext();
@@ -86,7 +89,15 @@ const Index = () => {
     e.preventDefault();
     const q = searchQuery.trim();
     if (!q) return;
-    navigate(`/events?q=${encodeURIComponent(q)}`);
+    if (appMode === 'deportes') {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set(SPORTS_SEARCH_PARAM, q);
+        return next;
+      });
+    } else {
+      navigate(`/events?q=${encodeURIComponent(q)}`);
+    }
     setSearchOpen(false);
   };
 
@@ -160,36 +171,28 @@ const Index = () => {
       {/* ============== HERO — sobrio, institucional ============== */}
       <header className={cn(
         'relative text-white px-4 sm:px-6 pt-5 lg:pt-7 max-w-[1200px] mx-auto overflow-hidden',
-        isSports ? 'sports-hero pb-5' : 'home-header'
+        'home-header'
       )}>
 
 
         {/* Top controls */}
-        <div className={cn("relative flex justify-between items-center gap-2 mb-4 min-w-0", !isSports && "home-toolbar")}>
-          <HomeModeSwitch value={appMode} onChange={switchMode} editorial={!isSports} />
+        <div className="relative flex justify-between items-center gap-2 mb-4 min-w-0 home-toolbar">
+          <HomeModeSwitch value={appMode} onChange={switchMode} editorial />
 
-          <div className={cn("flex items-center gap-1 shrink-0", !isSports && "home-theme-controls")}>
+          <div className="flex items-center gap-1 shrink-0 home-theme-controls">
             <ThemeToggle />
             <LanguageSelector variant="compact" />
           </div>
         </div>
 
         {/* Título editorial + acceso a búsqueda compacto */}
-        <div className={cn("relative flex items-end justify-between gap-3", !isSports && "home-heading-row")}>
+        <div className="relative flex items-end justify-between gap-3 home-heading-row">
           <div className="min-w-0 flex-1">
-            {!isSports && <p className="home-brand-name" dir="ltr" translate="no">Málaga Connect</p>}
-            <h1 className={cn(
-              'font-bold tracking-tight max-w-xl',
-              isSports
-                ? 'text-[24px] sm:text-[30px] leading-[1.1]'
-                : 'home-display'
-            )}>
+            <p className="home-brand-name" dir="ltr" translate="no">Málaga Connect</p>
+            <h1 className="font-bold tracking-tight max-w-xl home-display">
               {isSports ? t('sportsHome.heroTitle', 'Deporte en Málaga') : t('home.hero.title')}
             </h1>
-            <p className={cn(
-              'text-[13.5px] sm:text-sm mt-1.5 max-w-md leading-snug',
-              isSports ? 'line-clamp-2 text-sportsx-accent' : 'home-intro'
-            )}>
+            <p className="text-[13.5px] sm:text-sm mt-1.5 max-w-md leading-snug home-intro">
               {isSports
                 ? t('sportsHome.heroSubtitle', 'Agenda, instalaciones y clubes verificados de la provincia')
                 : t('home.hero.subtitle')}
@@ -197,99 +200,94 @@ const Index = () => {
 
           </div>
 
-          {!isSports && (
-            <button
-              type="button"
-              ref={searchToggleRef}
-              onClick={() => setSearchOpen((v) => !v)}
-              aria-label={t('home.hero.searchAria')}
-              aria-expanded={searchOpen}
-              aria-controls="global-search-panel"
-              title={t('home.hero.searchAria')}
-              className="home-search-action liquid-press shrink-0 inline-flex items-center gap-2 h-11 min-w-11 px-4 rounded-full bg-primary text-primary-foreground shadow-md ring-1 ring-primary/30 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              {searchOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Search className="h-5 w-5" aria-hidden="true" />
-              )}
-              <span className="text-sm font-semibold">
-                {searchOpen
-                  ? t('common.close', 'Cerrar')
-                  : t('common.search', 'Buscar')}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            ref={searchToggleRef}
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label={t('home.hero.searchAria')}
+            aria-expanded={searchOpen}
+            aria-controls="global-search-panel"
+            title={t('home.hero.searchAria')}
+            className="home-search-action liquid-press shrink-0 inline-flex items-center gap-2 h-11 min-w-11 px-4 rounded-full bg-primary text-primary-foreground shadow-md ring-1 ring-primary/30 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            {searchOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Search className="h-5 w-5" aria-hidden="true" />
+            )}
+            <span className="text-sm font-semibold">
+              {searchOpen
+                ? t('common.close', 'Cerrar')
+                : t('common.search', 'Buscar')}
+            </span>
+          </button>
         </div>
 
         {/* Barra de búsqueda global desplegable */}
-        {!isSports && (
-          <div
-            id="global-search-panel"
-            ref={searchPanelRef}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                closeSearch();
-              }
-            }}
-            className={cn(
-              'grid transition-all duration-300 ease-out motion-reduce:transition-none',
-              searchOpen
-                ? 'grid-rows-[1fr] opacity-100 mt-3'
-                : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none',
-            )}
-          >
-            <div className="overflow-hidden">
-              <form
-                onSubmit={handleSearchSubmit}
-                role="search"
-                className="home-search-form flex items-center gap-2 h-12 px-3 rounded-2xl bg-white/95 dark:bg-slate-900/85 backdrop-blur border border-white/40 shadow-lg"
-              >
-                <Search className="h-5 w-5 text-slate-500 shrink-0" aria-hidden="true" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t(
-                    'home.hero.searchPlaceholder',
-                    'Busca eventos, lugares, categorías…'
-                  )}
-                  className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-slate-900 dark:text-white placeholder:text-slate-500"
-                  aria-label={t('home.hero.searchAria')}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      searchInputRef.current?.focus();
-                    }}
-                    aria-label={t('common.clear', 'Limpiar')}
-                    className="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white px-2 min-h-9"
-                  >
-                    {t('common.clear', 'Limpiar')}
-                  </button>
-                )}
+        <div
+          id="global-search-panel"
+          ref={searchPanelRef}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              closeSearch();
+            }
+          }}
+          className={cn(
+            'grid transition-all duration-300 ease-out motion-reduce:transition-none',
+            searchOpen
+              ? 'grid-rows-[1fr] opacity-100 mt-3'
+              : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none',
+          )}
+        >
+          <div className="overflow-hidden">
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="home-search-form flex items-center gap-2 h-12 px-3 rounded-2xl bg-white/95 dark:bg-slate-900/85 backdrop-blur border border-white/40 shadow-lg"
+            >
+              <Search className="h-5 w-5 text-slate-500 shrink-0" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isSports
+                  ? t('sportsHome.searchPlaceholder', 'Busca un deporte, instalación o municipio')
+                  : t('home.hero.searchPlaceholder', 'Busca eventos, lugares, categorías…')}
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-slate-900 dark:text-white placeholder:text-slate-500"
+                aria-label={t('home.hero.searchAria')}
+              />
+              {searchQuery && (
                 <button
-                  type="submit"
-                  disabled={!searchQuery.trim()}
-                  className="h-9 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label={t('common.clear', 'Limpiar')}
+                  className="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white px-2 min-h-9"
                 >
-                  {t('common.search', 'Buscar')}
+                  {t('common.clear', 'Limpiar')}
                 </button>
-              </form>
-            </div>
+              )}
+              <button
+                type="submit"
+                disabled={!searchQuery.trim()}
+                className="h-9 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
+              >
+                {t('common.search', 'Buscar')}
+              </button>
+            </form>
           </div>
-        )}
+        </div>
       </header>
 
 
 
       <main className={cn(
         'px-4 sm:px-6 pb-8 relative z-10 mx-auto',
-        isSports ? 'pt-4 space-y-4 max-w-[1180px]' : 'home-main'
+        'home-main'
       )}>
 
         {isSports ? (

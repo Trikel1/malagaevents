@@ -207,7 +207,8 @@
       "provinceHelp": "Choisissez votre commune",
       "selectLabel": "Commune",
       "selectPlaceholder": "Choisissez une commune…",
-      "go": "Voir les plans"
+      "go": "Voir les plans",
+      "coverageNote": "La couverture par commune est encore partielle."
     },
     "culture": {
       "title": "Culture vivante",
@@ -317,6 +318,16 @@
       "noMatchHelp": "There are no published events matching your choices. You can browse the full agenda.",
       "browseAll": "Browse the full agenda",
       "starterNote": "Une sélection variée des prochains plans. Choisissez vos centres d’intérêt pour l’adapter."
+    },
+    "pilot": {
+      "upcoming": "Prochainement"
+    },
+    "weekend": {
+      "errorTitle": "Impossible de charger les sorties du week-end",
+      "errorHelp": "Il peut s’agir d’un problème de connexion. Réessayez.",
+      "emptyTitle": "Aucune sortie publiée pour ce week-end",
+      "emptyHelp": "Consultez l'agenda complet pour les prochains jours.",
+      "emptyCta": "Voir tout l'agenda"
     }
   },
   "events": {
@@ -385,7 +396,9 @@
     "ticketsOnSite": "Accès et disponibilité sur le site de l'organisateur.",
     "onlineNote": "Activité en ligne : pas de lieu physique.",
     "online": "En ligne",
-    "description": "Description"
+    "description": "Description",
+    "date": "Date",
+    "place": "Lieu"
   },
   "calendar": {
     "title": "Calendrier",
@@ -638,7 +651,8 @@
     "voleibol": "Volley-ball",
     "rugby": "Rugby",
     "acuaticos": "Sports aquatiques",
-    "artes_marciales": "Arts martiaux"
+    "artes_marciales": "Arts martiaux",
+    "municipalitySelectAria": "Choisir une commune"
   },
   "sportsHome": {
     "heroTitle": "Le sport à Málaga",
@@ -679,7 +693,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "Résultats pour « {{q}} »",
+    "quick": {
+      "today": "Aujourd'hui",
+      "upcoming": "Les 14 prochains jours",
+      "venues": "Installations",
+      "municipalities": "Communes"
+    },
+    "next": {
+      "badge": "Prochain événement",
+      "cta": "Voir l'événement",
+      "emptyTitle": "Aucun prochain événement confirmé pour l'instant",
+      "emptyBody": "Nous ne publions que des activités vérifiées. Consultez les sources officielles pendant la synchronisation."
+    },
+    "resultsSummary": "{{count}} résultats"
   },
   "a11y": {
     "skipToContent": "Aller au contenu principal"

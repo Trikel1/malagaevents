@@ -327,6 +327,13 @@
       "noUpcoming": "No upcoming events have been published yet.",
       "alreadyShown": "Your recommendations are already shown above.",
       "services": "More ways to explore Málaga"
+    },
+    "weekend": {
+      "errorTitle": "We couldn't load this weekend's plans",
+      "errorHelp": "It may be a connection problem. Please try again.",
+      "emptyTitle": "No plans published for this weekend yet",
+      "emptyHelp": "See the full agenda for the coming days.",
+      "emptyCta": "See full agenda"
     }
   },
   "events": {
@@ -698,7 +705,8 @@
     "voleibol": "Volleyball",
     "rugby": "Rugby",
     "acuaticos": "Water sports",
-    "artes_marciales": "Martial arts"
+    "artes_marciales": "Martial arts",
+    "municipalitySelectAria": "Select town"
   },
   "sportsHome": {
     "heroTitle": "Sport in Málaga",
@@ -739,7 +747,21 @@
       "subtitle": "Discover what's happening around you.",
       "near": "See activities near me",
       "venues": "Explore facilities"
-    }
+    },
+    "searchingFor": "Results for “{{q}}”",
+    "quick": {
+      "today": "Today",
+      "upcoming": "Next 14 days",
+      "venues": "Facilities",
+      "municipalities": "Towns"
+    },
+    "next": {
+      "badge": "Next event",
+      "cta": "View event",
+      "emptyTitle": "No confirmed upcoming event yet",
+      "emptyBody": "We only publish verified activities. Check the official sources while we sync."
+    },
+    "resultsSummary": "{{count}} results"
   },
   "a11y": {
     "skipToContent": "Skip to main content"

@@ -1,4 +1,4 @@
-/* The pilot is enabled only on cultural Home by MainLayout. No global tokens change. */
+/* Editorial Home layout, shared by Eventos and Deportes (MainLayout). No global tokens change. */
 .scope {
   --home-radius-card: 16px;
   --home-radius-glass: 20px;
@@ -126,3 +126,44 @@
 }
 
 .scope :global(.home-illustration-label) { position: absolute; inset-inline: 0; bottom: 0; padding: 2px 4px; background: hsl(var(--background) / .85); color: hsl(var(--foreground)); font-size: 10px; line-height: 1.25; text-align: center; }
+
+/* ── Deportes ────────────────────────────────────────────────────────────────
+   Same editorial anatomy, sports palette. `.sports-theme` lives on the same
+   element as `.scope`. Text accents use the light green (#6EE7B7): the brand
+   green (#059669) is too dark for small text on the dark sports background.
+   Surfaces stay opaque, as everywhere in the sports module. */
+.scope:global(.sports-theme) { background: hsl(var(--background)); }
+.scope:global(.sports-theme) :global(.home-brand-name),
+.scope:global(.sports-theme) :global(.home-intent svg),
+.scope:global(.sports-theme) :global(.home-category),
+.scope:global(.sports-theme) :global(.home-section-action),
+.scope:global(.sports-theme) :global(.home-card-action),
+.scope:global(.sports-theme) :global(.home-favorite),
+.scope:global(.sports-theme) :global(.home-price[data-free=true]) { color: hsl(var(--sportsx-accent)); }
+.scope:global(.sports-theme) :global(.home-search-action),
+.scope:global(.sports-theme) :global(.home-featured-action) {
+  background: hsl(var(--sportsx-accent)); color: hsl(var(--background)); box-shadow: none;
+}
+.scope:global(.sports-theme) :global(.home-search-action:hover) { background: hsl(var(--sportsx-accent) / .88); }
+.scope:global(.sports-theme) :global(.home-search-form button[type=submit]) { background: hsl(var(--sportsx-accent)); color: hsl(var(--background)); }
+.scope:global(.sports-theme) :global(.home-intent) {
+  background: hsl(var(--sportsx-surface)); border-color: hsl(var(--sportsx-line)); backdrop-filter: none;
+}
+.scope:global(.sports-theme) :global(.home-intent[aria-pressed=true]) {
+  background: hsl(var(--sportsx-accent) / .16); border-color: hsl(var(--sportsx-accent));
+}
+.scope:global(.sports-theme) :global(.home-featured),
+.scope:global(.sports-theme) :global(.home-event-card),
+.scope:global(.sports-theme) :global(.home-notice) { background: hsl(var(--sportsx-surface)); border-color: hsl(var(--sportsx-line)); }
+.scope:global(.sports-theme) :global(.home-favorite) { background: hsl(var(--sportsx-elevated)); border-color: hsl(var(--sportsx-line)); }
+.scope:global(.sports-theme) :global(.home-search-form) { background: hsl(var(--sportsx-surface)); border-color: hsl(var(--sportsx-line)); backdrop-filter: none; }
+.scope:global(.sports-theme) :global(.home-search-form input) { color: hsl(var(--foreground)); }
+.scope:global(.sports-theme) :global(.glass-nav) {
+  background: hsl(var(--sportsx-elevated)); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1px solid hsl(var(--sportsx-line));
+}
+/* Sport icon instead of a generic photo when the source has no real image. */
+.scope :global(.home-sport-icon) {
+  display: grid; place-items: center; color: hsl(var(--sportsx-accent, var(--primary)));
+  background: hsl(var(--sportsx-elevated, var(--muted)));
+}

@@ -328,6 +328,13 @@
       "noUpcoming": "Aún no hay próximos eventos publicados.",
       "alreadyShown": "Tus recomendaciones ya aparecen arriba.",
       "services": "Más formas de explorar Málaga"
+    },
+    "weekend": {
+      "errorTitle": "No hemos podido cargar los planes del finde",
+      "errorHelp": "Puede ser un problema de conexión. Inténtalo de nuevo.",
+      "emptyTitle": "Aún no hay planes publicados para este fin de semana",
+      "emptyHelp": "Consulta la agenda completa para ver los próximos días.",
+      "emptyCta": "Ver toda la agenda"
     }
   },
   "events": {
@@ -723,7 +730,8 @@
     "voleibol": "Voleibol",
     "rugby": "Rugby",
     "acuaticos": "Deportes acuáticos",
-    "artes_marciales": "Artes marciales"
+    "artes_marciales": "Artes marciales",
+    "municipalitySelectAria": "Seleccionar municipio"
   },
   "sportsHome": {
     "heroTitle": "Deporte en Málaga",
@@ -764,7 +772,21 @@
       "subtitle": "Descubre lo que se mueve en tu entorno.",
       "near": "Ver actividades cerca de mí",
       "venues": "Explorar instalaciones"
-    }
+    },
+    "searchingFor": "Resultados para «{{q}}»",
+    "quick": {
+      "today": "Hoy",
+      "upcoming": "Próximos 14 días",
+      "venues": "Instalaciones",
+      "municipalities": "Municipios"
+    },
+    "next": {
+      "badge": "Próximo evento",
+      "cta": "Ver evento",
+      "emptyTitle": "Todavía no hay un próximo evento confirmado",
+      "emptyBody": "Solo publicamos actividades verificadas. Consulta las fuentes oficiales mientras sincronizamos."
+    },
+    "resultsSummary": "{{count}} resultados"
   },
   "a11y": {
     "skipToContent": "Ir al contenido principal"

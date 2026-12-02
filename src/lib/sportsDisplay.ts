@@ -174,3 +174,10 @@ export function sportPriceState(priceInfo?: string | null): PriceState {
   if (/\b(gratis|free|libre|gratuit\w*|sin coste|entrada libre|0\s*€)\b/i.test(value)) return 'free';
   return 'known';
 }
+
+/** «Recinto · Municipio», sin repetir cuando la fuente pone el municipio como recinto. */
+export function sportsPlaceLabel(venue?: string | null, city?: string | null): string {
+  const parts = [venue, city].map((p) => (p ?? '').trim()).filter(Boolean);
+  if (parts.length === 2 && parts[0].localeCompare(parts[1], 'es', { sensitivity: 'base' }) === 0) return parts[0];
+  return parts.join(' · ');
+}
