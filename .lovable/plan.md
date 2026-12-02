@@ -1,46 +1,20 @@
-# Repaso completo de Deportes (Inicio, Eventos, Calendario, Recintos, Perfil)
+# Plan: app publicada rápida y sin falsos «sin conexión»
 
-## Qué está fallando hoy (comprobado)
-- **Eventos vacío**: la pestaña Eventos en modo Deportes lee solo "entidades verificadas" y ahora mismo hay 0 próximas. Los partidos reales (los que sí salen en Inicio) están en otra lista que esta pestaña no usa.
-- **Calendario y Perfil en azul**: el tema verde de Deportes solo se aplica a Inicio, Eventos y Recintos; Calendario y Perfil se quedan con los colores de la parte cultural.
-- **Recintos sin fotos**: hay 10 recintos deportivos y ninguno tiene imagen guardada.
+## Lo que ya he comprobado
+- La primera pintura de los visitantes reales es rápida (FCP p75 ≈ 0,15 s, LCP p75 ≈ 0,24 s, pocas lecturas). El problema no es la carga inicial de la página.
+- La base de datos está sana (memoria 57 %, conexiones bajas, sin alertas), pero las sincronizaciones deportivas la machacan: ~132.000 actualizaciones fila a fila y ~14.000 inserciones masivas en partidos, hasta 600 ms cada una, compitiendo con las lecturas de los usuarios.
+- La app instala un modo sin conexión que, tras cada publicación, descarga de golpe todos los archivos de la app y, si la red tarda más de 4 s, muestra la pantalla «sin conexión». Es el sospechoso principal del lag y del aviso falso en Chrome y Safari.
+- Hay consultas que se refrescan cada 30 s (estado de sincronización).
 
-## 1. Eventos deportivos (prioridad máxima)
-- Usar los mismos partidos y eventos que ya aparecen en Inicio de Deportes, con la limpieza de duplicados existente.
-- Diseño calcado al de Eventos culturales, pero solo con datos deportivos (sin mezclarlos):
-  - Cabecera con buscador y fila de filtros: **Hoy / Este finde / Próximos / Gratis**, **Municipio**, **Deporte** y **Recinto**, con el mismo patrón "Mostrar / Limpiar".
-  - Rejilla de 2 columnas en móvil y más en escritorio, con las tarjetas de evento deportivas, agrupadas por fecha.
-  - Estado vacío útil: nunca una pantalla en blanco; ofrece "Ver este finde" / "Ver próximos" / "Quitar filtros".
-- Los "eventos verificados" y "calendarios pendientes" se mantienen al final de la página, como pediste antes.
-
-## 2. Calendario en verde
-- Aplicar el tema verde de Deportes al Calendario cuando estás en modo Deportes: fondo, día seleccionado, puntos de eventos, botones y filtros. En modo Eventos sigue igual.
-
-## 3. Perfil en verde
-- Igual que el Calendario: en modo Deportes, el Perfil usa la gama verde/blanca. Los favoritos deportivos ya se separan por modo; no cambia la lógica.
-
-## 4. Recintos con fotos
-- Cada recinto tendrá una foto en la tarjeta (formato panorámico), con el nombre, municipio y deportes encima.
-- Fotos: imágenes generadas, cada una con la etiqueta "Imagen ilustrativa" (no son fotos reales del recinto). Se guardan en la propia app y se enlazan a cada recinto; los recintos nuevos sin foto usan la imagen de su deporte principal.
-- Tarjeta más visual: buscador y chips de deporte con estilo verde, botón "Cómo llegar".
-
-## 5. Repaso de colores en toda la sección
-- Revisar Inicio, Eventos, Calendario, Recintos, Perfil y la ficha de evento deportivo para quitar los azules que quedan (botones secundarios, enlaces, chips y estados de foco) y dejar la gama de Inicio: verdes profundos, verde menta como acento y blancos.
-- Claro y oscuro, legibles (contraste AA).
-
-## Verificación
-- Capturas en móvil (375) y escritorio (1280) de las cinco pestañas, en español y árabe (derecha a izquierda), claro y oscuro.
-- Prueba automática: Eventos de Deportes muestra tarjetas cuando hay partidos próximos, y el estado vacío ofrece salidas.
-- Prueba automática: Calendario y Perfil usan el tema verde en modo Deportes y no en modo Eventos.
-- Sin publicar hasta que lo revises.
+## Pasos (en orden)
+1. **Modo sin conexión**: dejar de precargar todo; solo la portada y lo esencial. Las pantallas siempre desde la red primero, sin cortar a los 4 s, y la pantalla «sin conexión» solo si de verdad no hay red. Actualización de versión sin recargas en bucle.
+2. **Sincronización deportiva**: agrupar las marcas «visto por última vez» en una sola operación por fuente en vez de una por partido, y no reescribir partidos que no han cambiado. Reduce la carga de la base de datos a una fracción.
+3. **Lecturas de la app**: pedir solo las columnas que se muestran en listas y tarjetas, limitar resultados, quitar el refresco cada 30 s fuera del panel de administración y revisar índices de las consultas más usadas con su plan de ejecución.
+4. **Interfaz**: revisar animaciones y efectos de cristal (desenfoques) costosos en Safari, imágenes sin tamaño reservado y listas largas; carga diferida de mapas y escudos.
+5. **Verificación**: medir antes/después en la app publicada (tiempos de respuesta, consultas lentas, web vitals) y en móvil y escritorio, con pruebas de que el modo sin conexión no aparece con red lenta.
 
 ## Detalles técnicos
-- `src/components/sports/SportsEventsPage.tsx`: reescribir sobre `useSportsEvents` + `dedupeSportsEvents` (sin tocar `sportsDedupe.ts`), reutilizando `SportsStickyFilters`, `SportEventCard`, `SportsVenuesDropdown` y el patrón de borrador de filtros de `src/pages/events`. `SportsAgenda` al final.
-- `src/components/layout/MainLayout.tsx`: añadir `calendar` y `profile` a `SPORTS_ROUTES` para aplicar `.sports-theme`; revisar en `src/index.css` que `--secondary`/azul de `[data-mode="deportes"]` no se filtre (cambiar `--secondary 220…` a un verde del tema).
-- `src/pages/CalendarPage.tsx` / `ProfilePage.tsx`: sustituir colores fijos azules si los hay por tokens.
-- `src/pages/VenuesPage.tsx` + nuevo `src/lib/sportsVenueImages.ts`: mapa por UUID/nombre normalizado → imagen en `src/assets/sports/venues/`, con respaldo por deporte. Sin cambios de base de datos.
-- Traducciones nuevas en los 10 idiomas.
-
-## Fuera de alcance
-- No se añaden fuentes nuevas (eso es la Fase 2, con tu OK al inventario).
-- No se toca la parte cultural ni la base de datos.
+- `vite.config.ts` VitePWA: `globPatterns` reducido a html/css/js de entrada, quitar `navigateFallback` o limitarlo a fallo real, `NetworkFirst` sin `networkTimeoutSeconds` agresivo; revisar `src/pwa/register.ts`.
+- `sync-sports` / `_shared/sports-sync/upsert.ts`: un único `update ... where id in (...)` para `last_seen_at/missed_syncs`; upsert solo de filas con cambios (comparar hash).
+- Hooks `useSportsEvents`, `useEventsOptimized`, `useSyncStatus`: `select` explícito, `staleTime` mayor, `refetchInterval` solo en admin.
+- No se tocan datos, permisos ni diseño; no se publica sin tu revisión.
