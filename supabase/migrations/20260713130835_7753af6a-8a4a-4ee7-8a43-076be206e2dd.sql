@@ -31,6 +31,16 @@ SET ine_code = CASE
 END
 WHERE slug IN ('montecorto','periana','pizarra','pujerra','rincon-de-la-victoria','riogordo','ronda','salares','sayalonga','sedella','serrato','sierra-de-yeguas','teba','tolox','torrox','totalan','valle-de-abdalajis','velez-malaga','villanueva-de-algaidas','villanueva-de-tapia','villanueva-del-rosario','villanueva-del-trabuco','vinuela','yunquera');
 
+-- Añadido el 2026-12-02 al crear staging: en producción, Villanueva de la Concepción
+-- (INE 29902) se insertó a mano el 2026-07-13 12:11 UTC, fuera de las migraciones, y la
+-- verificación final exige 103 municipios. Sin esto, una base de datos nueva fallaba con 102.
+-- Se inserta con código temporal porque Serrato aún ocupa el 29902 hasta la Fase 2.
+-- Mismo id que en producción. En producción esta migración ya se aplicó y no se repite.
+INSERT INTO public.municipalities (id, ine_code, name, slug, comarca, latitude, longitude, active)
+VALUES ('d4d32f5b-cad4-4702-ad76-dc3e58201553', 'TMP025', 'Villanueva de la Concepción',
+        'villanueva-de-la-concepcion', 'Antequera', 36.92, -4.43, true)
+ON CONFLICT DO NOTHING;
+
 -- Fase 2: asignar los códigos oficiales del INE
 UPDATE public.municipalities
 SET ine_code = CASE
@@ -58,6 +68,7 @@ SET ine_code = CASE
   WHEN slug = 'villanueva-del-trabuco' THEN '29097'
   WHEN slug = 'vinuela' THEN '29099'
   WHEN slug = 'yunquera' THEN '29100'
+  WHEN slug = 'villanueva-de-la-concepcion' THEN '29902'
 END
 WHERE ine_code LIKE 'TMP%';
 

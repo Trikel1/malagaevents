@@ -210,7 +210,12 @@ BEGIN
   v_fabrica := '790ffb36-791e-4e04-93f2-78ca713e1e44';
   v_cochera := 'c96c7ded-d59d-4539-8aca-33e9d1d27ba4';
 
-  INSERT INTO public.venue_aliases (alias, canonical_name, venue_id) VALUES
+  -- 2026-12-02: solo alias cuyo recinto existe. Varios ids son recintos que en producción
+  -- crearon los scrapers (datos, no esquema); en una base de datos nueva aún no existen y la
+  -- FK fallaba. En producción esta migración ya se aplicó y no se repite.
+  INSERT INTO public.venue_aliases (alias, canonical_name, venue_id)
+  SELECT a.alias, a.canonical_name, a.venue_id
+  FROM (VALUES
     ('Velvet Club','Sala Core',v_core),
     ('Sala Velvet','Sala Core',v_core),
     ('Velvet Málaga','Sala Core',v_core),
@@ -255,5 +260,7 @@ BEGIN
     ('Fábrica de Cerveza Victoria','Fábrica de Cervezas Victoria',v_fabrica),
     ('La Cochera','La Cochera Cabaret',v_cochera),
     ('Cochera Cabaret','La Cochera Cabaret',v_cochera)
+  ) AS a(alias, canonical_name, venue_id)
+  WHERE EXISTS (SELECT 1 FROM public.venues v WHERE v.id = a.venue_id)
   ON CONFLICT (alias_normalized) DO NOTHING;
 END $$;

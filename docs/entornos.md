@@ -3,11 +3,28 @@
 | Entorno | Proyecto Supabase | Frontend | Para qué |
 |---|---|---|---|
 | **Producción** | `nfmrmndskkbiwlnaiztw` (`.env`, versionado) | `malagaevents.lovable.app` | Lo que ven los usuarios. Solo se cambia con PR fusionado en `main`. |
-| **Staging** | Proyecto propio (`.env.staging.local`, no versionado) | `npm run dev:staging` | Probar migraciones, Edge Functions, ingesta y cambios de datos antes de producción. |
+| **Staging** | `cvdmgkomakcuacwexiqq` (`malagaevents-staging`, Frankfurt, plan gratuito, organización «Trikel1's Org»). Claves en `.env.staging.local`, no versionado. | `npm run dev:staging` | Probar migraciones, Edge Functions, ingesta y cambios de datos antes de producción. |
 | **Local** | `supabase start` (Docker) | `npm run dev` con `.env.local` | Pendiente de montar (Fase 0). |
 
-> Lovable sigue conectado a la base de datos de **producción**: cualquier cambio de base de datos hecho desde
-> Lovable se aplica en directo. Úsalo solo para prototipar interfaz.
+> El proyecto de producción **no está en la cuenta de Supabase del equipo**: lo gestiona Lovable Cloud.
+> Lovable sigue conectado a él, así que cualquier cambio de base de datos hecho desde Lovable se aplica en
+> directo. Úsalo solo para prototipar interfaz. Pendiente: decidir si migrar producción a una cuenta propia.
+
+## Deriva entre el repositorio y producción (detectada el 2026-12-02)
+
+Al reconstruir staging desde cero aparecieron cambios hechos en producción fuera de las migraciones:
+
+- **Villanueva de la Concepción** (INE 29902) se insertó a mano. Se añadió a la migración `20260713130835`.
+- La migración `20260714105546` creaba alias de recintos que solo existían como datos de producción. Ahora
+  ignora los recintos que no existen.
+- **Tres tablas sin migración:** `sports_favorites`, `user_interest_preferences` y `event_image_quarantine`.
+  Se reconstruyeron en `20261202120000` a partir de los tipos y del uso en el código. Hay que compararlas con
+  producción cuando haya acceso directo.
+- **Fallo latente en producción:** el trigger `trg_sports_venues_updated_at` escribe una columna que no existía.
+  Se corrige en `20261202120100`.
+
+Las migraciones ya aplicadas en producción no se vuelven a ejecutar, así que estas ediciones solo afectan a
+bases de datos nuevas. Las dos migraciones de `20261202…` son idempotentes y seguras para producción.
 
 ## Protecciones
 
@@ -37,7 +54,10 @@
 3. **Iniciar sesión en el CLI** (una vez por equipo): `supabase login`.
 4. **Ver qué migraciones se aplicarán:** `npm run staging:deploy -- db --dry-run`.
 5. **Desplegar** base de datos, secretos y Edge Functions: `npm run staging:deploy`.
-6. **Copiar datos públicos:** primero `npm run staging:seed -- --dry-run` y después `npm run staging:seed`.
+6. **Copiar datos públicos:** primero `npm run staging:seed -- --dry-run` y después
+   `npm run staging:seed -- --reset`. La primera vez hace falta `--reset`: las migraciones crean municipios,
+   recintos y fuentes con ids distintos a los de producción, y el reset los sustituye por los reales. Ojo:
+   también vacía los favoritos y las entradas de prueba de staging.
 7. **Auth**, en el dashboard de staging (Authentication → URL Configuration): añade
    `http://localhost:8080` y `http://127.0.0.1:8080` a las Redirect URLs.
 8. **Usuario administrador:** regístrate en `npm run dev:staging` y, en el SQL Editor de **staging**:
@@ -48,7 +68,10 @@
 
 ## Uso diario
 
-- Arrancar la app contra staging: `npm run dev:staging` (puerto 8080).
+- Arrancar la app contra staging: `npm run dev:staging` (puerto 8080). En la app de Claude, la
+  configuración `staging` de `.claude/launch.json` la abre en el navegador integrado.
+- Desde un agente (sin terminal interactiva), los comandos que cambian staging necesitan
+  `SUPABASE_YES=1` delante.
 - Aplicar migraciones nuevas: `npm run staging:deploy -- db`.
 - Desplegar solo funciones: `npm run staging:deploy -- functions`.
 - Refrescar datos: `npm run staging:seed` (hace upsert por `id`, se puede repetir).
