@@ -21,6 +21,7 @@ export type VenueCategory =
   | 'capital'
   | 'provincia'
   | 'teatros'
+  | 'cines'
   | 'salas'
   | 'museos'
   | 'auditorios'
@@ -67,6 +68,8 @@ export function kindToCategory(
   switch (kind) {
     case 'teatro':
       return 'teatros';
+    case 'cine':
+      return 'cines';
     case 'sala':
     case 'live_music_bar':
       return 'salas';
@@ -174,7 +177,9 @@ export function mergeVenues(dbVenues: Venue[]): MergedVenue[] {
         // Map DB venue_type → catalog kind (best effort).
         const dbType = (v.venue_type ?? '').toString();
         const kind: VenueKind =
-          dbType === 'theater'
+          dbType === 'cinema'
+            ? 'cine'
+            : dbType === 'theater'
             ? 'teatro'
             : dbType === 'concert_hall'
               ? 'sala'
@@ -263,6 +268,7 @@ export function filterMerged(all: MergedVenue[], opts: FilterOptions): MergedVen
 
 export type CapitalGroupKey =
   | 'teatros-auditorios'
+  | 'cines'
   | 'salas'
   | 'bares-musica'
   | 'centros-culturales'
@@ -279,6 +285,7 @@ export interface CapitalGroupDef {
 
 export const CAPITAL_GROUPS: CapitalGroupDef[] = [
   { key: 'teatros-auditorios', label: 'Teatros y auditorios', kinds: ['teatro', 'auditorio'] },
+  { key: 'cines', label: 'Cines', kinds: ['cine'] },
   { key: 'salas', label: 'Salas de conciertos', kinds: ['sala'] },
   { key: 'bares-musica', label: 'Bares con música en directo', kinds: ['live_music_bar'] },
   { key: 'centros-culturales', label: 'Espacios culturales', kinds: ['espacio'] },
@@ -329,6 +336,7 @@ export function groupIntoSections(list: MergedVenue[], category: VenueCategory):
     }
     const order: VenueKind[] = [
       'teatro',
+      'cine',
       'auditorio',
       'sala',
       'live_music_bar',
@@ -363,6 +371,7 @@ export const VENUE_CATEGORIES: Array<{ id: VenueCategory; label: string }> = [
   { id: 'capital', label: 'Málaga capital' },
   { id: 'provincia', label: 'Provincia' },
   { id: 'teatros', label: 'Teatros' },
+  { id: 'cines', label: 'Cines' },
   { id: 'salas', label: 'Salas' },
   { id: 'auditorios', label: 'Auditorios' },
   { id: 'museos', label: 'Museos' },

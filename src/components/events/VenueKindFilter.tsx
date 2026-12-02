@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { useVenues } from '@/hooks/useVenues';
+import { useUpcomingVenueAgenda } from '@/hooks/useUpcomingVenueAgenda';
+import type { EventFilters } from '@/components/events/FilterDrawer';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   filterMerged,
@@ -34,6 +36,7 @@ interface VenueKindFilterProps {
   selectedVenueIds: string[];
   onVenueIdsChange: (venueIds: string[]) => void;
   priorityCities?: string[];
+  dateFilters?: Pick<EventFilters, 'datePreset' | 'dateFrom' | 'dateTo'>;
 }
 
 const KIND_TO_KINDS: Record<Kind, VenueKind[] | 'all'> = {
@@ -208,9 +211,13 @@ export function VenueKindFilter({
   selectedVenueIds,
   onVenueIdsChange,
   priorityCities,
+  dateFilters,
 }: VenueKindFilterProps) {
   const { t } = useTranslation();
-  const { data: venues = [], isLoading, isError } = useVenues();
+  const { data: venues = [], isLoading: venuesLoading, isError: venuesError } = useVenues();
+  const { data: upcomingAgenda, isLoading: agendaLoading } = useUpcomingVenueAgenda(dateFilters);
+  const isLoading = venuesLoading || agendaLoading;
+  const isError = venuesError;
   const isMobile = useIsMobile();
 
   const [openKind, setOpenKind] = useState<Kind | null>(null);
@@ -218,6 +225,15 @@ export function VenueKindFilter({
   const [draft, setDraft] = useState<string[]>([]);
 
   const merged = useMemo(() => mergeVenues(venues), [venues]);
+
+  const eligibleKindVenueIds = useMemo(() => {
+    if (!openKind || openKind === 'all' || !upcomingAgenda) return [];
+    const kinds = KIND_TO_KINDS[openKind];
+    if (kinds === 'all') return [];
+    return merged
+      .filter((v) => v.id && upcomingAgenda.get(v.id)?.count && venueMatchesKinds(v, kinds))
+      .map((v) => v.id!);
+  }, [merged, openKind, upcomingAgenda]);
 
   // Look up selected venue objects for the pill row.
   const selectedVenues = useMemo(() => {
@@ -280,12 +296,14 @@ export function VenueKindFilter({
       key: c,
       label: c,
       items: (buckets.get(c) ?? []).sort((a, b) => {
-        if (a.hasEvents !== b.hasEvents) return a.hasEvents ? -1 : 1;
+        const aCount = upcomingAgenda?.get(a.id ?? '')?.count ?? 0;
+        const bCount = upcomingAgenda?.get(b.id ?? '')?.count ?? 0;
+        if (aCount !== bCount) return bCount - aCount;
         return a.name.localeCompare(b.name, 'es');
       }),
 
     }));
-  }, [provinciaItems, priorityCities]);
+  }, [provinciaItems, priorityCities, upcomingAgenda]);
 
   const totalCount = filtered.length;
   const capitalCount = capitalItems.length;
@@ -297,17 +315,14 @@ export function VenueKindFilter({
 
   const handleApply = useCallback(() => {
     if (draft.length === 0 && openKind && openKind !== 'all') {
-      // Empty draft → select every DB-backed venue matching this kind button.
-      const kinds = KIND_TO_KINDS[openKind];
-      const all = merged.filter(
-        (v) => v.hasEvents && v.id && kinds !== 'all' && venueMatchesKinds(v, kinds),
-      );
-      onVenueIdsChange(all.map((v) => v.id!) as string[]);
+      // An empty category must not become an empty venue filter (= all events).
+      if (eligibleKindVenueIds.length === 0) return;
+      onVenueIdsChange(eligibleKindVenueIds);
     } else {
       onVenueIdsChange(draft);
     }
     setOpenKind(null);
-  }, [draft, openKind, merged, onVenueIdsChange]);
+  }, [draft, openKind, eligibleKindVenueIds, onVenueIdsChange]);
 
   const handleClearDraft = useCallback(() => setDraft([]), []);
 
@@ -348,9 +363,9 @@ export function VenueKindFilter({
 
 
   const body = (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col flex-1 min-h-0">
       {/* Search */}
-      <div className="p-3 border-b">
+      <div className="p-3 border-b shrink-0">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -413,6 +428,7 @@ export function VenueKindFilter({
                       label={group.label}
                       items={group.items}
                       selectedIds={draft}
+                      agenda={upcomingAgenda}
                       onToggle={toggleDraft}
                       highlight={highlight}
                       className={idx > 0 ? 'mt-2.5' : ''}
@@ -436,6 +452,7 @@ export function VenueKindFilter({
                       label={section.label}
                       items={section.items}
                       selectedIds={draft}
+                      agenda={upcomingAgenda}
                       onToggle={toggleDraft}
                       highlight={highlight}
                       className={idx > 0 ? 'mt-2' : ''}
@@ -450,7 +467,7 @@ export function VenueKindFilter({
       </ScrollArea>
 
       {/* Sticky footer */}
-      <div className="border-t p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] flex items-center gap-2 bg-background/95 backdrop-blur-sm">
+      <div className="shrink-0 border-t p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] flex items-center gap-2 bg-background/95 backdrop-blur-sm">
         <Button
           variant="ghost"
           size="sm"
@@ -463,6 +480,7 @@ export function VenueKindFilter({
         <Button
           size="sm"
           onClick={handleApply}
+          disabled={draft.length === 0 && openKind !== 'all' && eligibleKindVenueIds.length === 0}
           className="h-10 flex-1 text-sm font-semibold"
         >
           {applyLabel}
@@ -473,7 +491,7 @@ export function VenueKindFilter({
 
   return (
     <div className="space-y-2">
-      {/* Four icon buttons */}
+      {/* Keep the venue categories readable without relying on icon recognition. */}
       <div
         className="grid grid-cols-4 gap-2"
         role="toolbar"
@@ -566,14 +584,14 @@ export function VenueKindFilter({
             <span className="sr-only" aria-hidden />
           </PopoverTrigger>
           <PopoverContent
-            className="w-[min(460px,calc(100vw-24px))] p-0 flex flex-col h-[560px]"
+            className="w-[min(460px,calc(100vw-24px))] p-0 flex flex-col h-[560px] max-h-[var(--radix-popover-content-available-height)]"
             align="center"
             side="bottom"
             sideOffset={8}
             collisionPadding={16}
             onOpenAutoFocus={(e) => e.preventDefault()}
           >
-            <div className="px-4 pt-3 pb-2 border-b flex items-center gap-2 text-sm font-semibold">
+            <div className="shrink-0 px-4 pt-3 pb-2 border-b flex items-center gap-2 text-sm font-semibold">
               {currentKind && <PickerHeaderIcon kind={currentKind} />}
               {pickerTitle}
             </div>
@@ -609,11 +627,10 @@ function KindButton({ label, Icon, active, onClick }: KindButtonProps) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      title={label}
       aria-pressed={active}
       className={cn(
-        'flex items-center justify-center h-16 w-full rounded-2xl border transition-all duration-150',
-        'bg-primary/10 backdrop-blur-sm text-primary',
+        'flex min-h-[72px] w-full flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 transition-colors duration-150',
+        'bg-primary/10 text-primary',
         'border-primary/25 hover:bg-primary/15 hover:border-primary/45',
         'active:scale-[0.98] motion-reduce:active:scale-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
@@ -622,7 +639,8 @@ function KindButton({ label, Icon, active, onClick }: KindButtonProps) {
 
 
     >
-      <Icon size={44} />
+      <Icon size={32} />
+      <span className="max-w-full break-words text-center text-xs font-medium leading-tight">{label}</span>
     </button>
   );
 }
@@ -631,6 +649,7 @@ interface SectionBlockProps {
   label: string;
   items: MergedVenue[];
   selectedIds: string[];
+  agenda?: Map<string, { count: number; nextEventAt: string }>;
   onToggle: (id: string | null) => void;
   highlight: string;
   className?: string;
@@ -641,6 +660,7 @@ function SectionBlock({
   label,
   items,
   selectedIds,
+  agenda,
   onToggle,
   className,
   subdued,
@@ -659,6 +679,8 @@ function SectionBlock({
           <VenueRow
             key={v.slug + (v.id ?? '')}
             venue={v}
+            upcomingCount={agenda?.get(v.id ?? '')?.count ?? 0}
+            agendaKnown={agenda !== undefined}
             selected={!!v.id && selectedIds.includes(v.id)}
             onToggle={() => onToggle(v.id)}
             subdued={subdued}
@@ -671,14 +693,23 @@ function SectionBlock({
 
 interface VenueRowProps {
   venue: MergedVenue;
+  upcomingCount: number;
+  agendaKnown: boolean;
   selected: boolean;
   onToggle: () => void;
   subdued?: boolean;
 }
 
-function VenueRow({ venue, selected, onToggle, subdued }: VenueRowProps) {
+function VenueRow({ venue, upcomingCount, agendaKnown, selected, onToggle, subdued }: VenueRowProps) {
   const { t } = useTranslation();
-  const disabled = !venue.hasEvents;
+  const disabled = !venue.id || (agendaKnown && upcomingCount === 0);
+  const statusLabel = !venue.id
+    ? t('events.venueNoAgendaLong', 'Sin agenda disponible')
+    : !agendaKnown
+      ? t('events.venueAgendaUnavailable', 'No se pudo verificar la agenda')
+      : upcomingCount > 0
+        ? t('events.venueUpcomingCount', { count: upcomingCount, defaultValue: `${upcomingCount} próximos` })
+        : t('events.venueNoUpcoming', 'Sin próximos eventos');
   return (
     <button
       type="button"
@@ -688,7 +719,7 @@ function VenueRow({ venue, selected, onToggle, subdued }: VenueRowProps) {
       aria-disabled={disabled}
       title={
         disabled
-          ? `${venue.name} — ${t('events.venueNoAgendaLong', 'Sin agenda disponible')}`
+          ? `${venue.name} — ${statusLabel}`
           : venue.name
       }
       className={cn(
@@ -726,11 +757,11 @@ function VenueRow({ venue, selected, onToggle, subdued }: VenueRowProps) {
           <span className="truncate">{venue.city}</span>
           {disabled ? (
             <span className="shrink-0 inline-flex items-center rounded-full border border-border/50 px-1.5 py-px text-[10px] text-muted-foreground/70">
-              {t('events.venueNoAgendaLong', 'Sin agenda disponible')}
+              {statusLabel}
             </span>
           ) : (
             <span className="shrink-0 inline-flex items-center rounded-full bg-primary/10 text-primary px-1.5 py-px text-[10px] font-medium">
-              {t('events.venueHasAgenda', 'Con agenda')}
+              {statusLabel}
             </span>
           )}
         </div>

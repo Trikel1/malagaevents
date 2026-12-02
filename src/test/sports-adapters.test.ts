@@ -70,6 +70,7 @@ describe("parseSportsHtml — Torremolinos fixture", () => {
     sourceUrl: "https://deportes.torremolinos.es/eventos-deportivos/agenda-anual-eventos/",
     defaultMunicipality: "Torremolinos",
     defaultCategory: "other",
+    now: new Date("2026-10-01T12:00:00+02:00"),
   });
 
   it("parses multiple events from an array-shaped JSON-LD block", () => {
@@ -101,6 +102,7 @@ describe("parseSportsIcs — Unicaja fixture", () => {
     sourceUrl: "https://www.unicajabaloncesto.com/calendario",
     defaultMunicipality: "Málaga",
     defaultCategory: "basketball",
+    now: new Date("2026-10-01T12:00:00+02:00"),
   });
 
   it("keeps events inside the future window and drops historical ones", () => {

@@ -86,6 +86,50 @@ export interface SportCardImage {
   illustrative: boolean;
 }
 
+/** Minimum pixel dimensions and aspect bounds so 16:9 sports cards never upscale blurry thumbnails. */
+export const MIN_SPORT_IMAGE_WIDTH = 600;
+export const MIN_SPORT_IMAGE_HEIGHT = 330;
+const MIN_SPORT_IMAGE_ASPECT = 0.65;
+const MAX_SPORT_IMAGE_ASPECT = 3.0;
+
+const LOW_RES_SPORT_PATH_FRAGMENTS = [
+  '/documentos/televisiones/',
+  '/documentos/logos_clubes/',
+  '/documentos/logos_equipos/',
+  '/documentos/logos_competiciones/',
+  '/logotipo-equipo',
+  '/small/',
+];
+
+export function isLowResSportUrl(rawUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  const path = url.pathname.toLowerCase();
+  if (LOW_RES_SPORT_PATH_FRAGMENTS.some((fragment) => path.includes(fragment))) {
+    return true;
+  }
+  if (path.includes('/_next/image')) {
+    const width = Number(url.searchParams.get('w'));
+    if (Number.isFinite(width) && width > 0 && width < MIN_SPORT_IMAGE_WIDTH) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Runtime check after an external image decodes: rejects small icons, crests and extreme strips. */
+export function isHighQualitySportImage(naturalWidth: number, naturalHeight: number): boolean {
+  if (naturalWidth < MIN_SPORT_IMAGE_WIDTH || naturalHeight < MIN_SPORT_IMAGE_HEIGHT) {
+    return false;
+  }
+  const aspect = naturalWidth / naturalHeight;
+  return aspect >= MIN_SPORT_IMAGE_ASPECT && aspect <= MAX_SPORT_IMAGE_ASPECT;
+}
+
 /**
  * The picture for a sports card: the source's verified poster when there is a
  * usable one, otherwise the discipline illustration flagged as such.
@@ -95,7 +139,7 @@ export function resolveSportImage(
   sport: string | null | undefined,
 ): SportCardImage {
   const real = sanitizeEventImageUrl(imageUrl);
-  if (real) return { src: real, illustrative: false };
+  if (real && !isLowResSportUrl(real)) return { src: real, illustrative: false };
   return { src: sportImage(sport), illustrative: true };
 }
 

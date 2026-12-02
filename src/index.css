@@ -506,6 +506,35 @@
   animation: liquid-page-enter var(--liquid-motion-normal) var(--liquid-ease) both;
 }
 
+/* Shared glass selector: the same element slides between both Home modes. */
+.home-mode-switch {
+  --mode-switch-surface: hsl(var(--card) / .58);
+  --mode-switch-border: hsl(var(--border) / .72);
+  --mode-switch-highlight: hsl(var(--primary) / .90);
+  --mode-switch-shadow: 0 4px 16px -8px hsl(var(--foreground) / .18);
+  --mode-switch-highlight-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .28), 0 2px 8px -4px hsl(var(--primary) / .45);
+  background-color: var(--mode-switch-surface);
+  border-color: var(--mode-switch-border);
+  box-shadow: var(--mode-switch-shadow);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  isolation: isolate;
+  transition: background-color var(--liquid-motion-normal) var(--liquid-ease),
+    border-color var(--liquid-motion-normal) var(--liquid-ease),
+    box-shadow var(--liquid-motion-normal) var(--liquid-ease);
+}
+.home-mode-indicator {
+  background-color: var(--mode-switch-highlight);
+  box-shadow: var(--mode-switch-highlight-shadow);
+  transition: transform var(--liquid-motion-normal) var(--liquid-ease),
+    background-color var(--liquid-motion-normal) var(--liquid-ease),
+    box-shadow var(--liquid-motion-normal) var(--liquid-ease);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .home-mode-switch { background-color: hsl(var(--card)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .home-mode-indicator { background-color: hsl(var(--primary)); }
+}
+
 @keyframes liquid-float {
   0%   { transform: translate(0, 0) scale(1); }
   50%  { transform: translate(4%, 3%) scale(1.05); }
@@ -600,8 +629,7 @@
 
 .bottom-nav-track {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--item-count, 5), minmax(0, 1fr));
+  display: flex;
   align-items: stretch;
   gap: 2px;
 }
@@ -609,6 +637,7 @@
 .bottom-nav-item {
   position: relative;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -617,10 +646,18 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 16px;
-  padding: 8px 0;
+  padding: 8px 10px;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: color 260ms var(--liquid-ease), transform 260ms var(--liquid-ease), background-color 320ms var(--liquid-ease);
+}
+
+/* `overflow: hidden` drops the automatic flex minimum to 0, so a crowded dock
+   (e.g. Arabic on a 393px iPhone) shrank every item below its label. Only
+   multi-word labels may give up width by wrapping. Below 360px not even the
+   min-content widths fit, so shrinking beats pushing items out of the dock. */
+@media (min-width: 360px) {
+  .bottom-nav-item { min-width: min-content; }
 }
 
 .bottom-nav-active-surface {
@@ -637,8 +674,8 @@
 
 .bottom-nav-bubble {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 2px;
+  bottom: 2px;
   left: 0;
   z-index: 0;
   border-radius: 16px;
@@ -748,7 +785,10 @@
   .liquid-blob { animation: none !important; }
   .liquid-page-shell { animation: none !important; }
   .bottom-nav-item,
-  .bottom-nav-active-surface { transition: none !important; }
+  .bottom-nav-active-surface,
+  .bottom-nav-bubble,
+  .home-mode-switch,
+  .home-mode-indicator { transition: none !important; }
 }
 
 /* ============================================================

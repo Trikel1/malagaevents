@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   sportImageKey,
   resolveSportImage,
+  isHighQualitySportImage,
   sportItemKind,
   sportPriceState,
 } from '@/lib/sportsDisplay';
@@ -33,6 +34,53 @@ describe('resolveSportImage', () => {
     expect(resolveSportImage(null, 'baloncesto').illustrative).toBe(true);
     // a source's generic placeholder must not pass as a poster
     expect(resolveSportImage('https://example.org/img/no-image.png', 'futbol').illustrative).toBe(true);
+  });
+
+  it('rejects low-resolution Next.js thumbnails, club logos and TV icons', () => {
+    expect(
+      resolveSportImage(
+        'https://acb.com/_next/image?url=https%3A%2F%2Fstatic.acb.com%2Fimg%2Fwww%2Fclubes2024%2F2324UnicajaLogo.png&w=384&q=75',
+        'baloncesto',
+      ).illustrative,
+    ).toBe(true);
+    expect(
+      resolveSportImage('https://www.unicajabaloncesto.com/Documentos/Televisiones/television-25.jpg', 'baloncesto')
+        .illustrative,
+    ).toBe(true);
+    expect(
+      resolveSportImage('https://venta.unicajabaloncesto.com/Documentos/Logos_clubes/logo_equipo-202627007.jpg', 'baloncesto')
+        .illustrative,
+    ).toBe(true);
+    expect(
+      resolveSportImage('https://venta.unicajabaloncesto.com/Documentos/logotipo-equipo-local-1.png', 'baloncesto')
+        .illustrative,
+    ).toBe(true);
+    expect(
+      resolveSportImage('https://assets.laliga.com/assets/2019/06/07/small/malaga.png', 'futbol')
+        .illustrative,
+    ).toBe(true);
+    // High-resolution Next.js image proxy remains allowed
+    expect(
+      resolveSportImage('https://example.org/_next/image?url=https%3A%2F%2Fexample.org%2Fposter.jpg&w=1080&q=80', 'futbol')
+        .illustrative,
+    ).toBe(false);
+  });
+});
+
+describe('isHighQualitySportImage', () => {
+  it('rejects small or distorted images that pixelate in 16:9 cards', () => {
+    expect(isHighQualitySportImage(50, 50)).toBe(false);
+    expect(isHighQualitySportImage(158, 158)).toBe(false);
+    expect(isHighQualitySportImage(384, 461)).toBe(false);
+    expect(isHighQualitySportImage(500, 600)).toBe(false);
+    expect(isHighQualitySportImage(1200, 200)).toBe(false);
+    expect(isHighQualitySportImage(600, 1800)).toBe(false);
+  });
+
+  it('accepts sharp posters and high-resolution photographs', () => {
+    expect(isHighQualitySportImage(1088, 608)).toBe(true);
+    expect(isHighQualitySportImage(600, 533)).toBe(true);
+    expect(isHighQualitySportImage(1638, 2048)).toBe(true);
   });
 });
 

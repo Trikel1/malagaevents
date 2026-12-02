@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 export const cultureId = '11111111-1111-4111-8111-111111111111';
 export const sportId = '22222222-2222-4222-8222-222222222222';
@@ -31,6 +31,15 @@ export const test = base.extend<{ language: string }>({
   language: ['es', { option: true }],
   page: async ({ page, language }, use) => {
     await page.clock.setFixedTime(new Date('2026-10-12T08:00:00Z'));
+    await page.addInitScript(() => {
+      // Record a failed web-font stylesheet so waitForWebFonts never waits for it.
+      document.addEventListener('error', event => {
+        const target = event.target;
+        if (target instanceof HTMLLinkElement && target.href.includes('fonts.googleapis.com')) {
+          (window as unknown as { __webFontsFailed?: boolean }).__webFontsFailed = true;
+        }
+      }, true);
+    });
     await page.addInitScript(language => {
       localStorage.setItem('malaga-events-lang', language);
       if (!localStorage.getItem('appMode')) localStorage.setItem('appMode', 'eventos');
@@ -60,4 +69,24 @@ export const test = base.extend<{ language: string }>({
     await use(page);
   },
 });
+
+/**
+ * Inter arrives through a non-blocking stylesheet (`media="print"` swapped to
+ * `all` on load), so `document.fonts` holds no Inter faces until then and
+ * `document.fonts.ready` resolves early. Wait for the stylesheet, force layout
+ * so the faces in use start loading, then wait for them and one more frame.
+ */
+export async function waitForWebFonts(page: Page) {
+  await page.waitForFunction(() => {
+    if ((window as unknown as { __webFontsFailed?: boolean }).__webFontsFailed) return true;
+    const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis.com"]')];
+    return links.every(link => link.sheet !== null && link.media === 'all');
+  });
+  await page.evaluate(async () => {
+    void document.body.offsetWidth;
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+}
+
 export { expect };

@@ -16,6 +16,8 @@ export interface IcsAdapterOptions {
   sourceUrl: string;
   defaultMunicipality: string;
   defaultCategory: string;
+  /** Reference time for the bounded date window; defaults to the current time. */
+  now?: Date;
   /** Optional filter to drop irrelevant events (e.g. training-only). */
   keep?: (ev: CanonicalSportsEvent) => boolean;
 }
@@ -89,7 +91,7 @@ export function parseSportsIcs(
   opts: IcsAdapterOptions,
 ): CanonicalSportsEvent[] {
   const cal = parseIcs(icsText);
-  const now = Date.now();
+  const now = opts.now?.getTime() ?? Date.now();
   const minStart = now - 30 * 86400_000;
   const maxStart = now + 180 * 86400_000;
 

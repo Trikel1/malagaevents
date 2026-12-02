@@ -30,3 +30,7 @@ tests/e2e/*.png
 tests/e2e/screenshots/
 .qa/
 qa-report.md
+
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json

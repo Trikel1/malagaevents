@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { es, enUS, de, fr, it, pt, ja, zhCN, ru, ar, type Locale } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -6,14 +6,15 @@ import { MapPin, Clock, Ticket, CalendarDays } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { SportEvent, SportCategory } from '@/types/sports';
-import { cleanSportTitle } from '@/lib/sports';
+import { resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 import { formatMadrid } from '@/lib/madridTime';
 import { hasExplicitTime } from '@/lib/eventTime';
-import { resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
+import { isHighQualitySportImage, resolveSportImage, sportItemKind, sportPriceState } from '@/lib/sportsDisplay';
 
 const locales: Record<string, Locale> = {
   es, en: enUS, de, fr, it, pt, ja, zh: zhCN, ru, ar,
 };
+const IMAGE_LOAD_TIMEOUT_MS = 10_000;
 const resolveDateLocale = (language: string): Locale =>
   locales[language] ?? locales[language.split('-')[0].toLowerCase()] ?? es;
 
@@ -39,12 +40,35 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
 
   const sportCat = event.sport as SportCategory;
   const label = t(`sports.${sportCat}`, event.sport);
-  const cleanTitle = cleanSportTitle(event.teams || event.title) || event.title;
+  const cleanTitle = resolveSportDisplayTitle(event.title, event.teams);
 
   const image = resolveSportImage(event.imageUrl, event.sport);
   const fallbackImage = resolveSportImage(null, event.sport);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [verifiedSrc, setVerifiedSrc] = useState<string | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const imageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const imageFailed = !image.illustrative && failedSrc === image.src;
   const displayedImage = imageFailed ? fallbackImage : image;
+  const imageReady = displayedImage.illustrative || verifiedSrc === displayedImage.src;
+  useEffect(() => {
+    const element = imageRef.current;
+    if (!element || displayedImage.illustrative) return;
+    if (element.complete) {
+      if (element.naturalWidth > 0 && isHighQualitySportImage(element.naturalWidth, element.naturalHeight)) {
+        setVerifiedSrc(displayedImage.src);
+      } else {
+        setFailedSrc(displayedImage.src);
+      }
+      return;
+    }
+
+    imageTimeoutRef.current = setTimeout(() => setFailedSrc(displayedImage.src), IMAGE_LOAD_TIMEOUT_MS);
+    return () => {
+      if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+      imageTimeoutRef.current = null;
+    };
+  }, [displayedImage.src, displayedImage.illustrative]);
   const kind = sportItemKind(event);
   const kindLabel =
     kind === 'match'
@@ -60,19 +84,34 @@ const SportEventCard = ({ event }: SportEventCardProps) => {
         to={`/sports/${event.id}`}
         className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
       >
-        <div className="relative">
+        <div className="relative bg-muted/40">
           <img
+            ref={imageRef}
             src={displayedImage.src}
+            onLoad={(e) => {
+              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+              imageTimeoutRef.current = null;
+              if (displayedImage.illustrative) return;
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (isHighQualitySportImage(naturalWidth, naturalHeight)) {
+                setVerifiedSrc(displayedImage.src);
+              } else {
+                setFailedSrc(displayedImage.src);
+              }
+            }}
             onError={() => {
-              if (!displayedImage.illustrative) setImageFailed(true);
+              if (imageTimeoutRef.current !== null) clearTimeout(imageTimeoutRef.current);
+              imageTimeoutRef.current = null;
+              if (!displayedImage.illustrative) setFailedSrc(displayedImage.src);
             }}
             alt={displayedImage.illustrative
               ? t('sportsDetail.illustrativeAlt', 'Imagen ilustrativa de la disciplina')
               : cleanTitle}
             loading="lazy"
+            decoding="async"
             width={1088}
             height={608}
-            className="w-full aspect-[16/9] object-cover"
+            className={`w-full aspect-[16/9] object-cover transition-opacity duration-200 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
           />
           <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-semibold">
             {kindLabel}

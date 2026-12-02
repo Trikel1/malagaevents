@@ -1,9 +1,12 @@
-SELECT net.http_post(
-  url := 'https://nfmrmndskkbiwlnaiztw.supabase.co/functions/v1/sync-sports-normalized',
-  headers := jsonb_build_object(
-    'Content-Type', 'application/json',
-    'x-sync-key', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'SYNC_SPORTS_KEY' LIMIT 1)
-  ),
-  body := '{"all": true}'::jsonb,
-  timeout_milliseconds := 900000
-) AS request_id;
+-- Neutralizada el 2026-12-02 al crear el entorno de staging.
+--
+-- Originalmente esta migración no cambiaba el esquema: lanzaba una única
+-- sincronización de deportes con net.http_post contra la URL de PRODUCCIÓN
+-- (https://nfmrmndskkbiwlnaiztw.supabase.co/functions/v1/sync-sports-normalized).
+-- En producción ya se ejecutó y Supabase no vuelve a aplicar migraciones registradas,
+-- así que este cambio no le afecta. En staging o en local evita que aplicar las
+-- migraciones dispare peticiones contra producción.
+--
+-- Para lanzar una sincronización en un entorno concreto, usa el panel /admin o
+-- invoca la función de ese proyecto (ver docs/entornos.md).
+SELECT 1;

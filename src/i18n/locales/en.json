@@ -387,6 +387,9 @@
     "noEventsWithFilters": "No events match these filters",
     "noEventsHint": "Try another date, town or venue.",
     "nearMe": "Near me",
+    "venueUpcomingCount": "{{count}} upcoming",
+    "venueNoUpcoming": "No upcoming events",
+    "venueAgendaUnavailable": "Agenda could not be verified",
     "venueKind": {
       "all": "All",
       "halls": "Music venues",
@@ -398,6 +401,8 @@
     }
   },
   "eventDetail": {
+    "sessions": "Sessions",
+    "soldOut": "Sold out",
     "when": "When",
     "where": "Where",
     "price": "Price",

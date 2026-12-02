@@ -12,6 +12,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import type { SportsEntity } from '@/types/sportsEntities';
 import { evaluateSportsEligibility } from './sportsEligibility';
+import { canonicalSportsEventKey } from './sportsDedupe';
 
 
 export const MADRID_TZ = 'Europe/Madrid';
@@ -124,7 +125,13 @@ export function toAgendaEntity(row: SportsEventRow): SportsEntity | null {
  */
 export function mergeAgenda(curated: SportsEntity[], synced: SportsEntity[]): SportsEntity[] {
   const key = (e: SportsEntity) =>
-    `${e.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()}|${e.date_start ?? ''}`;
+    canonicalSportsEventKey({
+      title: e.name,
+      sport_category: e.sport,
+      start_date: e.date_start,
+      venue_name: e.notes,
+      city: e.city,
+    });
   const seen = new Set(curated.map(key));
   const out = [...curated];
   for (const e of synced) {

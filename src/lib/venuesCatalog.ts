@@ -15,6 +15,7 @@ export type VenueZone =
 
 export type VenueKind =
   | 'teatro'
+  | 'cine'
   | 'sala'
   | 'live_music_bar'
   | 'auditorio'
@@ -52,6 +53,7 @@ export const VENUE_ZONES: Array<{ id: VenueZone; label: string }> = [
 
 export const VENUE_KIND_LABELS: Record<VenueKind, string> = {
   teatro: 'Teatros',
+  cine: 'Cines',
   sala: 'Salas',
   live_music_bar: 'Bares con música en directo',
   auditorio: 'Auditorios',
@@ -82,15 +84,15 @@ export const VENUES_CATALOG: CatalogVenue[] = [
   M({ slug: 'auditorio-eduardo-ocon', name: 'Auditorio Eduardo Ocón', kind: 'auditorio', searchAliases: ['eduardo ocon', 'ocon'] }),
   
 
-  // ═══════ Málaga capital — Salas de conciertos y cine ═══════
+  // ═══════ Málaga capital — Espacios culturales, cines y salas ═══════
   M({ slug: 'la-caja-blanca', name: 'La Caja Blanca', kind: 'espacio', searchAliases: ['caja blanca'] }),
   M({ slug: 'la-termica', name: 'La Térmica', kind: 'espacio', searchAliases: ['termica', 'la termica'] }),
   M({ slug: 'ateneo-malaga', name: 'Ateneo de Málaga', kind: 'espacio', searchAliases: ['ateneo'] }),
   M({ slug: 'centro-cultural-provincial', name: 'Centro Cultural Provincial MVA', kind: 'espacio', searchAliases: ['mva', 'maria victoria atencia'] }),
-  M({ slug: 'cine-albeniz', name: 'Cine Albéniz', kind: 'sala', searchAliases: ['albeniz', 'cine albeniz'] }),
+  M({ slug: 'cine-albeniz', name: 'Cine Albéniz', kind: 'cine', searchAliases: ['albeniz', 'cine albeniz'] }),
   M({ slug: 'sala-paris-15', name: 'Sala París 15', kind: 'sala', searchAliases: ['paris 15', 'paris15', 'paris', 'sala paris'] }),
   M({ slug: 'sala-trinchera', name: 'Sala Trinchera', kind: 'sala', searchAliases: ['trinchera'] }),
-  M({ slug: 'sala-marte', name: 'Sala Marte', kind: 'sala', searchAliases: ['marte', 'sala marte malaga', 'marte malaga'] }),
+  M({ slug: 'sala-marte', name: 'Classic Malagueta', kind: 'sala', searchAliases: ['classic malagueta', 'marte', 'sala marte', 'sala marte malaga', 'marte malaga'] }),
   M({ slug: 'sala-core', name: 'Sala Core', kind: 'sala', searchAliases: ['core', 'core disco', 'core malaga', 'velvet', 'velvet club', 'sala velvet', 'velvet malaga'] }),
   M({ slug: 'la-cochera-cabaret', name: 'La Cochera Cabaret', kind: 'espacio', extraKinds: ['sala'], searchAliases: ['cochera', 'cochera cabaret'] }),
   M({ slug: 'contenedor-cultural-uma', name: 'Contenedor Cultural UMA', kind: 'espacio', searchAliases: ['contenedor', 'uma'] }),
@@ -158,7 +160,7 @@ export const VENUES_CATALOG: CatalogVenue[] = [
   { slug: 'palacio-congresos-marbella', name: 'Palacio de Congresos de Marbella', city: 'Marbella', zone: 'costa-occidental', kind: 'ferial', status: 'candidate' },
   { slug: 'teatro-ciudad-marbella', name: 'Teatro Ciudad de Marbella', city: 'Marbella', zone: 'costa-occidental', kind: 'teatro', status: 'candidate', searchAliases: ['ciudad marbella'] },
   { slug: 'marbella-arena', name: 'Marbella Arena', city: 'Marbella', zone: 'costa-occidental', kind: 'auditorio', status: 'candidate', searchAliases: ['arena marbella'] },
-  { slug: 'auditorio-felipe-vi', name: 'Auditorio Felipe VI', city: 'Estepona', zone: 'costa-occidental', kind: 'auditorio', status: 'candidate', searchAliases: ['felipe vi', 'estepona'] },
+  { slug: 'auditorio-felipe-vi', name: 'Teatro Auditorio Felipe VI', city: 'Estepona', zone: 'costa-occidental', kind: 'auditorio', status: 'candidate', searchAliases: ['felipe vi', 'estepona'] },
   { slug: 'centro-cultural-padre-manuel', name: 'Centro Cultural Padre Manuel', city: 'Estepona', zone: 'costa-occidental', kind: 'espacio', status: 'candidate', searchAliases: ['padre manuel', 'estepona'] },
   { slug: 'palacio-congresos-estepona', name: 'Palacio de Exposiciones y Congresos', city: 'Estepona', zone: 'costa-occidental', kind: 'ferial', status: 'candidate', searchAliases: ['estepona'] },
   { slug: 'teatro-las-lagunas', name: 'Teatro Las Lagunas', city: 'Mijas', zone: 'costa-occidental', kind: 'teatro', status: 'candidate', searchAliases: ['las lagunas', 'mijas'] },

@@ -10,6 +10,7 @@ import { parseSportsHtml, discoverIcsUrls } from "./html.ts";
 import { parseSportsIcs } from "./ics.ts";
 import { safeFetch, SafeFetchError } from "../../adapters/lib/http.ts";
 import { SPORTS_USER_AGENT } from "../robots.ts";
+import { normalizeText } from "../fingerprint.ts";
 
 export interface SourceConfig {
   slug: string;
@@ -161,10 +162,15 @@ export async function runSourceAdapter(input: {
       }
     }
 
-    // Merge: prefer ICS entries by UID; HTML entries fill gaps.
+    // Merge: prefer ICS entries when HTML and ICS describe the same event on the same day.
+    const mergeKey = (e: CanonicalSportsEvent) => {
+      const normTitle = normalizeText(e.title);
+      const day = (e.starts_at ?? "").slice(0, 10);
+      return normTitle && day ? `${normTitle}|${day}` : (e.external_id ?? `${e.title}|${e.starts_at}`);
+    };
     const byKey = new Map<string, CanonicalSportsEvent>();
-    for (const e of htmlEvents) byKey.set(e.external_id ?? `${e.title}|${e.starts_at}`, e);
-    for (const e of icsEvents) byKey.set(e.external_id ?? `${e.title}|${e.starts_at}`, e);
+    for (const e of htmlEvents) byKey.set(mergeKey(e), e);
+    for (const e of icsEvents) byKey.set(mergeKey(e), e);
     return {
       events: [...byKey.values()],
       adapterUsed: icsEvents.length > 0 ? "ics" : "html",

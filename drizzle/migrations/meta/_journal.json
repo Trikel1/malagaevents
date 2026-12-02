@@ -29,6 +29,13 @@
       "when": 1788825229220,
       "tag": "0003_quarantine_shared_event_images",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796067959592,
+      "tag": "0004_restrict_internal_tables_and_ai_image_storage",
+      "breakpoints": true
     }
   ]
 }

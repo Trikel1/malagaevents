@@ -388,6 +388,9 @@
     "noEventsWithFilters": "No hay eventos con estos filtros",
     "noEventsHint": "Prueba otra fecha, localidad o recinto.",
     "nearMe": "Cerca de mí",
+    "venueUpcomingCount": "{{count}} próximos",
+    "venueNoUpcoming": "Sin próximos eventos",
+    "venueAgendaUnavailable": "No se pudo verificar la agenda",
     "venueKind": {
       "all": "Todo",
       "halls": "Salas",
@@ -399,6 +402,8 @@
     }
   },
   "eventDetail": {
+    "sessions": "Sesiones",
+    "soldOut": "Agotado",
     "when": "Cuándo",
     "where": "Dónde",
     "price": "Precio",

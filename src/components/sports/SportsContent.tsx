@@ -1,6 +1,6 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Building2, ChevronRight, CalendarDays, Sparkles,
   MapPin, Megaphone, CalendarClock, Trophy, Waves, Trees, Dumbbell,
@@ -26,6 +26,7 @@ import OfficialSourcesPanel from '@/components/sports/OfficialSourcesPanel';
 import SportsAgenda from '@/components/sports/SportsAgenda';
 
 const TIMEZONE = 'Europe/Madrid';
+const MUNICIPALITY_PARAM = 'municipio';
 
 type TimeFilter = 'today' | 'weekend' | 'upcoming';
 
@@ -133,7 +134,17 @@ const SportsContent = () => {
   const [selectedTile, setSelectedTile] = useState<string | 'all'>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('upcoming');
   const [selectedVenueNames, setSelectedVenueNames] = useState<string[]>([]);
-  const [selectedMunicipality, setSelectedMunicipality] = useState<string | 'all'>('all');
+  // El municipio vive en la URL (?municipio=) para que «Volver» desde un partido lo conserve.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedMunicipality = searchParams.get(MUNICIPALITY_PARAM)?.trim() || 'all';
+  const setSelectedMunicipality = useCallback((value: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === 'all') next.delete(MUNICIPALITY_PARAM);
+      else next.set(MUNICIPALITY_PARAM, value);
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }, [setSearchParams]);
   const [searchQ, setSearchQ] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -185,16 +196,17 @@ const SportsContent = () => {
 
   const todayDate = todayMadrid();
   const weekend = useMemo(getWeekendDates, []);
+  const visibleIds = useMemo(() => new Set(events.map((e) => e.id)), [events]);
   const todayEvents = useMemo(
-    () => events.filter((e) => e.start_at.slice(0, 10) === todayDate),
-    [events, todayDate],
+    () => events.filter((e) => e.start_at.slice(0, 10) === todayDate && !visibleIds.has(e.id)),
+    [events, todayDate, visibleIds],
   );
   const weekendEvents = useMemo(
     () => events.filter((e) => {
       const day = e.start_at.slice(0, 10);
-      return day >= weekend.from && day <= weekend.to;
+      return day >= weekend.from && day <= weekend.to && !visibleIds.has(e.id);
     }),
-    [events, weekend],
+    [events, weekend, visibleIds],
   );
 
   /**
@@ -443,9 +455,6 @@ const SportsContent = () => {
           ))}
         </div>
       </section>
-
-      {/* Agenda deportiva verificada */}
-      <SportsAgenda />
 
       {/* Explora por deporte */}
       <section aria-label={t('sportsHome.categoriesAria', 'Categorías deportivas')}>
@@ -729,6 +738,9 @@ const SportsContent = () => {
           <OfficialSourcesPanel />
         </aside>
       </div>
+
+      {/* Agenda deportiva verificada */}
+      <SportsAgenda />
 
       {/* Organizadores */}
       <section className="pb-2">

@@ -48,22 +48,27 @@ const BottomNav = () => {
 
   const measure = useCallback(() => {
     const track = trackRef.current;
-    const el = itemRefs.current[activeIndex];
+    const el = itemRefs.current[dragging && hoverIndex != null ? hoverIndex : activeIndex];
     if (!track || !el) return;
-    const tRect = track.getBoundingClientRect();
-    const eRect = el.getBoundingClientRect();
-    setBubble({ x: eRect.left - tRect.left, w: eRect.width });
-  }, [activeIndex]);
+    // Layout measurements stay stable during the button's press animation.
+    const next = { x: el.offsetLeft, w: el.offsetWidth };
+    setBubble(previous => previous.x === next.x && previous.w === next.w ? previous : next);
+  }, [activeIndex, dragging, hoverIndex]);
 
   useLayoutEffect(() => {
     measure();
-  }, [measure, navItems.length]);
+  }, [measure, navItems]);
 
   useEffect(() => {
-    const onResize = () => measure();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [measure]);
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    if (trackRef.current) observer.observe(trackRef.current);
+    itemRefs.current.forEach(item => { if (item) observer.observe(item); });
+    return () => observer.disconnect();
+  }, [measure, navItems]);
 
   const indexFromX = useCallback((x: number): number => {
     const track = trackRef.current;
@@ -106,8 +111,12 @@ const BottomNav = () => {
     if (!track) return;
     const tRect = track.getBoundingClientRect();
     const localX = Math.max(0, Math.min(tRect.width, e.clientX - tRect.left));
-    setDragX(localX - bubble.w / 2);
-    setHoverIndex(indexFromX(localX));
+    const targetIndex = indexFromX(localX);
+    const target = itemRefs.current[targetIndex];
+    const width = target?.offsetWidth ?? bubble.w;
+    setBubble(previous => previous.w === width ? previous : { ...previous, w: width });
+    setDragX(Math.max(0, Math.min(tRect.width - width, localX - width / 2)));
+    setHoverIndex(targetIndex);
   };
 
   const endPointer = (e: React.PointerEvent<HTMLButtonElement>, tapIndex: number) => {

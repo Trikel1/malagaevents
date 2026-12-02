@@ -23,6 +23,7 @@ const DEFAULT_API_BASE = "https://fycma.com/wp-json/tribe/events/v1/events";
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_PAGES = 10;
 const PER_PAGE = 50;
+const LOOKBACK_DAYS = 30;
 const USER_AGENT =
   "MalagaEventsBot/1.0 (+https://malagaevents.lovable.app; contacto: soporte)";
 
@@ -102,6 +103,22 @@ async function fetchJson(url: string): Promise<unknown> {
   } catch {
     throw new Error(`fycma_bad_json: ${raw.slice(0, 200)}`);
   }
+}
+
+function madridDate(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function madridDateOffset(date: Date, offsetDays: number): string {
+  const [year, month, day] = madridDate(date).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + offsetDays)).toISOString().slice(0, 10);
 }
 
 // ---------------- normalization -------------------------------------------
@@ -412,14 +429,15 @@ async function fetchAllPages(apiBase: string): Promise<{
   let page = 1;
   let total: number | null = null;
   let lastStatus = 0;
-  const nowIso = new Date().toISOString().slice(0, 10);
+  const startDate = madridDateOffset(new Date(), -LOOKBACK_DAYS);
 
   while (page <= MAX_PAGES) {
     const url = new URL(apiBase);
     url.searchParams.set("per_page", String(PER_PAGE));
     url.searchParams.set("page", String(page));
-    // Include ongoing multi-day events by anchoring at today.
-    url.searchParams.set("start_date", nowIso);
+    // The API filters by event start date. Look back so a multi-day event
+    // that began recently can still be considered while it is in progress.
+    url.searchParams.set("start_date", startDate);
 
     let payload: unknown;
     try {
@@ -465,16 +483,29 @@ export const fycmaAdapter: SourceAdapter = {
 
     const out: CanonicalEvent[] = [];
     let rejected = 0;
+    let expired = 0;
+    const now = Date.now();
+    const todayMadrid = madridDate(new Date(now));
     for (const ev of events) {
       const r = normalizeFycmaEvent(ev);
       if (r.ok && r.normalized) {
-        out.push(r.normalized);
+        const event = r.normalized;
+        const raw = event.raw as { allDay?: boolean; startWall?: string; endWall?: string };
+        const endAt = event.endAt ? Date.parse(event.endAt) : Date.parse(event.startAt);
+        const allDayEnd = raw.allDay
+          ? (raw.endWall ?? raw.startWall ?? "").slice(0, 10)
+          : "";
+        const ongoing = raw.allDay
+          ? allDayEnd >= todayMadrid
+          : Number.isFinite(endAt) && endAt >= now;
+        if (ongoing) out.push(event);
+        else expired += 1;
       } else {
         rejected += 1;
         ctx.logger.warn("fycma_reject", { reason: r.reason, id: ev?.id });
       }
     }
-    ctx.logger.info("fycma_normalize_done", { accepted: out.length, rejected });
+    ctx.logger.info("fycma_normalize_done", { accepted: out.length, rejected, expired });
     return out;
   },
 };

@@ -5,6 +5,7 @@ import { addDays } from 'date-fns';
 import type { SportEvent } from '@/types/sports';
 import type { SportVenue } from '@/types/venues-sports';
 import { filterEligibleSports } from '@/lib/sportsEligibility';
+import { dedupeSportsEvents, resolveSportDisplayTitle } from '@/lib/sportsDedupe';
 
 
 const TIMEZONE = 'Europe/Madrid';
@@ -50,13 +51,14 @@ interface DbSportsEvent {
   image_url: string | null;
   price_info: string | null;
   source_url: string | null;
+  updated_at?: string | null;
 }
 
 function mapToSportEvent(row: DbSportsEvent): SportEvent {
   return {
     id: row.id,
     sport: row.sport_category,
-    title: row.title,
+    title: resolveSportDisplayTitle(row.title, row.teams),
     teams: row.teams ?? undefined,
     competition: row.competition ?? '',
     start_at: row.start_datetime,
@@ -85,7 +87,7 @@ export interface SportsEventsFilters {
 async function fetchSportsEvents(filters: SportsEventsFilters): Promise<SportEvent[]> {
   let query = supabase
     .from('sports_events')
-    .select('id, title, sport_category, teams, competition, start_datetime, start_date, venue_name, city, address, tickets_url, image_url, price_info, source_url')
+    .select('id, title, sport_category, teams, competition, start_datetime, start_date, venue_name, city, address, tickets_url, image_url, price_info, source_url, updated_at')
     .eq('status', 'scheduled')
     .eq('is_in_malaga_province', true)
     .order('start_datetime', { ascending: true });
@@ -109,7 +111,8 @@ async function fetchSportsEvents(filters: SportsEventsFilters): Promise<SportEve
     const safeQ = filters.q.trim().replace(/[%,_()]/g, ' ');
     if (safeQ) query = query.or(`title.ilike.%${safeQ}%,venue_name.ilike.%${safeQ}%`);
   }
-  query = query.limit(filters.limit ?? 150);
+  const rawLimit = filters.limit ? Math.max(filters.limit * 3, 250) : 400;
+  query = query.limit(rawLimit);
 
   const { data, error } = await query;
   if (error) throw error;
@@ -117,7 +120,9 @@ async function fetchSportsEvents(filters: SportsEventsFilters): Promise<SportEve
   // matched arts/religious content, away fixtures and placeholder venues.
   // Only rows with a real discipline and locality evidence are published.
   const { eligible } = filterEligibleSports(data ?? []);
-  return eligible.map(mapToSportEvent);
+  const unique = dedupeSportsEvents(eligible);
+  const mapped = unique.map(mapToSportEvent);
+  return filters.limit ? mapped.slice(0, filters.limit) : mapped;
 }
 
 
