@@ -46,7 +46,7 @@ export default function SportsStickyFilters({
   ];
 
   const chipBase =
-    'shrink-0 inline-flex items-center gap-1.5 rounded-full min-h-11 px-3.5 text-sm font-semibold border transition-colors liquid-press whitespace-nowrap';
+    'inline-flex items-center justify-center gap-1 rounded-full min-h-11 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold border transition-colors liquid-press whitespace-nowrap';
   const chipInactive = 'bg-sportsx-surface border-sportsx-line text-foreground hover:bg-sportsx-elevated';
   const chipActive = 'bg-sportsx-accent/15 border-sportsx-accent text-sportsx-accent';
 
@@ -55,74 +55,84 @@ export default function SportsStickyFilters({
       aria-label={t('sportsHome.filters.aria', 'Filtros de deportes')}
       className="sports-sticky-bar"
     >
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-        {timeChips.map((chip) => {
-          const active = timeFilter === chip.key;
-          return (
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        {/* Piso 1: cuándo + gratis (en 1 fila en móvil estándar; envuelve en idiomas largos sin deslizar) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {timeChips.map((chip) => {
+            const active = timeFilter === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onTimeChange(chip.key)}
+                className={cn(chipBase, active ? chipActive : chipInactive)}
+              >
+                <chip.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+                <span>{chip.label}</span>
+              </button>
+            );
+          })}
+
+          {hasFreeEvents && (
             <button
-              key={chip.key}
               type="button"
-              aria-pressed={active}
-              onClick={() => onTimeChange(chip.key)}
-              className={cn(chipBase, active ? chipActive : chipInactive)}
+              aria-pressed={freeOnly}
+              onClick={onToggleFree}
+              className={cn(chipBase, freeOnly ? chipActive : chipInactive)}
             >
-              <chip.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{chip.label}</span>
+              <Tag className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+              <span>{t('sports.filter.free', 'Gratis')}</span>
             </button>
-          );
-        })}
+          )}
+        </div>
 
-        {hasFreeEvents && (
-          <button
-            type="button"
-            aria-pressed={freeOnly}
-            onClick={onToggleFree}
-            className={cn(chipBase, freeOnly ? chipActive : chipInactive)}
-          >
-            <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('sports.filter.free', 'Gratis')}</span>
-          </button>
-        )}
+        {/* Piso 2: dónde + qué (dos columnas simétricas en móvil, en línea en escritorio) */}
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
+          <Select value={selectedMunicipality} onValueChange={onMunicipalityChange}>
+            <SelectTrigger
+              aria-label={t('sports.municipalitySelectAria', 'Seleccionar municipio')}
+              className={cn(
+                'w-full lg:w-auto lg:min-w-[164px] rounded-full min-h-11 h-11 px-3 text-xs sm:text-sm font-semibold gap-1.5',
+                selectedMunicipality !== 'all' ? chipActive : chipInactive,
+              )}
+            >
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-sportsx-accent" aria-hidden="true" />
+              <span className="truncate">
+                <SelectValue placeholder={t('sportsHome.filters.municipality', 'Municipio')} />
+              </span>
+            </SelectTrigger>
+            <SelectContent className="bg-popover border-sportsx-line">
+              <SelectItem value="all">{t('sportsHome.filters.allMunicipalities', 'Municipio: Todos')}</SelectItem>
+              {municipalities.map((m) => (
+                <SelectItem key={m} value={m}>{m}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select value={selectedMunicipality} onValueChange={onMunicipalityChange}>
-          <SelectTrigger
-            aria-label={t('sports.municipalitySelectAria', 'Seleccionar municipio')}
-            className={cn(
-              'w-auto min-w-[132px] max-w-[200px] shrink-0 rounded-full min-h-11 h-11 px-3.5 text-sm font-semibold gap-1.5',
-              selectedMunicipality !== 'all' ? chipActive : chipInactive,
-            )}
-          >
-            <MapPin className="h-4 w-4 shrink-0 text-sportsx-accent" aria-hidden="true" />
-            <SelectValue placeholder={t('sportsHome.filters.municipality', 'Municipio')} />
-          </SelectTrigger>
-          <SelectContent className="bg-popover border-sportsx-line">
-            <SelectItem value="all">{t('sportsHome.filters.allMunicipalities', 'Municipio: Todos')}</SelectItem>
-            {municipalities.map((m) => (
-              <SelectItem key={m} value={m}>{m}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={selectedTile} onValueChange={(v) => onTileChange(v as SportImageKey | 'all')}>
-          <SelectTrigger
-            aria-label={t('sportsHome.filters.sportAria', 'Seleccionar deporte')}
-            className={cn(
-              'w-auto min-w-[124px] max-w-[190px] shrink-0 rounded-full min-h-11 h-11 px-3.5 text-sm font-semibold gap-1.5',
-              selectedTile !== 'all' ? chipActive : chipInactive,
-            )}
-          >
-            <Trophy className="h-4 w-4 shrink-0 text-sportsx-accent" aria-hidden="true" />
-            <SelectValue placeholder={t('sportsHome.filters.sport', 'Deporte')} />
-          </SelectTrigger>
-          <SelectContent className="bg-popover border-sportsx-line">
-            <SelectItem value="all">{t('sportsHome.filters.allSports', 'Deporte: Todos')}</SelectItem>
-            {SPORT_CATEGORY_CARDS.map((tile) => (
-              <SelectItem key={tile.id} value={tile.id}>
-                {t(tile.labelKey, tile.fallback)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select value={selectedTile} onValueChange={(v) => onTileChange(v as SportImageKey | 'all')}>
+            <SelectTrigger
+              aria-label={t('sportsHome.filters.sportAria', 'Seleccionar deporte')}
+              className={cn(
+                'w-full lg:w-auto lg:min-w-[156px] rounded-full min-h-11 h-11 px-3 text-xs sm:text-sm font-semibold gap-1.5',
+                selectedTile !== 'all' ? chipActive : chipInactive,
+              )}
+            >
+              <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-sportsx-accent" aria-hidden="true" />
+              <span className="truncate">
+                <SelectValue placeholder={t('sportsHome.filters.sport', 'Deporte')} />
+              </span>
+            </SelectTrigger>
+            <SelectContent className="bg-popover border-sportsx-line">
+              <SelectItem value="all">{t('sportsHome.filters.allSports', 'Deporte: Todos')}</SelectItem>
+              {SPORT_CATEGORY_CARDS.map((tile) => (
+                <SelectItem key={tile.id} value={tile.id}>
+                  {t(tile.labelKey, tile.fallback)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </nav>
   );
