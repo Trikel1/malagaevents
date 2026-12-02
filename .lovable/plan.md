@@ -7,14 +7,14 @@ El encargo es grande, así que se entrega por fases. Cada fase termina con captu
 2. La foto del deporte sustituye al icono como ilustración principal en todas partes, con la etiqueta discreta «Imagen ilustrativa» cuando no hay imagen oficial.
 3. Evento destacado arriba: imagen, local contra visitante cuando conste, competición, fecha y hora, recinto, «Cómo llegar» y «Añadir al calendario».
 4. Chips fijos al hacer scroll: Hoy · Este finde · Próximos · Gratis (solo si hay datos de precio) · Municipio · Deporte.
-5. Las fuentes salen de la parte de arriba y del cuerpo de la página. Pasan a un enlace discreto «Fuentes y aviso legal» en el pie, que abre una página aparte.
+5. Las fuentes salen de la parte de arriba y del cuerpo de la página. Pasan a un enlace discreto «Fuentes y aviso legal» en el pie, que abre una página aparte (/sources). Ese enlace también va en el pie global de la app, y la página se traduce a todos los idiomas.
 6. Esqueletos de carga con la forma real de las tarjetas, transiciones suaves al filtrar y estados vacíos con una alternativa («No hay partidos hoy · Ver este finde»).
 
 ## Fase 2 · Inventario y cobertura real
 1. Inventario de cada fuente registrada: eventos aportados en los próximos 60 días, y cuáles fallan o llegan vacías. Arreglo las que fallen.
-2. Solo se añaden fuentes oficiales nuevas que publiquen un calendario de verdad y lo permitan (Málaga CF, Unicaja, Instituto Municipal del Deporte, Diputación, clubes, ayuntamientos). Si una no se puede leer, te lo digo en lugar de rellenar.
+2. Primero te enseño el inventario y espero tu OK. Solo después se añaden fuentes oficiales nuevas que publiquen un calendario de verdad y lo permitan (Málaga CF, Unicaja, Instituto Municipal del Deporte, Diputación, clubes, ayuntamientos). Si una no se puede leer, te lo digo en lugar de rellenar.
 3. Cada evento guarda deporte, competición, equipos, fecha y hora, recinto enlazado, municipio, precio o gratis si consta, enlace oficial e imagen solo si es oficial.
-4. Se usa la sincronización programada que ya existe, con la deduplicación por evento real.
+4. Se usa la sincronización programada que ya existe, con la deduplicación por evento real. La deduplicación actual (`sportsDedupe.ts`) no se cambia; solo se amplía si hace falta, con pruebas.
 5. Antes y después por deporte y municipio, y 5 ejemplos reales con su enlace de origen para que los verifiques.
 
 ## Fase 3 · Interactividad y fichas
@@ -42,6 +42,6 @@ Recorrido completo en el móvil: buscar → filtrar → abrir ficha → favorito
 ## Detalles técnicos
 - Fase 1: `SportsContent`, `SportsHomeCard`, `SportEventCard`, `SportsAgenda`, `OfficialSourcesPanel` (movido a una ruta nueva `/sources`), `sportsDisplay.ts` para mapear disciplina → foto de `src/assets/sports`. Sticky con `position: sticky` bajo la cabecera, carrusel con `scroll-snap-type: x mandatory`.
 - Fase 2: adaptadores existentes en `supabase/functions/_shared/sports-sync/` (ICS/JSON/HTML + robots), registro de fuentes y `upsert.ts`; respeta la identidad canónica de AGENTS.md. Es la única fase que toca backend y funciones; lo hago solo tras tu aprobación de esa fase.
-- Fase 3: `useSportsFavorites`, export ICS existente, Leaflet ya usado en la app, normalización con `unaccent` + tabla de alias en cliente; estado de filtros y scroll en la URL / `sessionStorage`.
+- Fase 3: `useSportsFavorites`, export ICS existente, Leaflet ya usado en la app, búsqueda sin tildes en el cliente con `String.normalize('NFD')` + tabla de alias, sin cambios en la base de datos; estado de filtros y scroll en la URL / `sessionStorage`.
 - Pruebas: vitest para filtros, búsqueda con alias, deduplicación y favoritos; e2e para el recorrido móvil completo y la conservación del contexto al volver.
 - Coste: cada fase es un bloque de trabajo considerable; la Fase 2 depende de qué fuentes externas sean realmente legibles.
