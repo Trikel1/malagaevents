@@ -104,7 +104,7 @@ const AdminPage = () => {
   const { data: pendingEvents, isLoading: pendingLoading } = usePendingEvents();
   const { data: allEvents } = useAllEvents();
   const { data: sources, isLoading: sourcesLoading } = useScrapingSources();
-  const { data: stats } = useAdminStats();
+  const { data: stats } = useAdminStats(Boolean(isAdmin));
   
   const approveEvent = useApproveEvent();
   const rejectEvent = useRejectEvent();

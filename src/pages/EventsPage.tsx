@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, AlertTriangle, Navigation, CalendarDays } from 'lucide-react';
@@ -21,7 +21,6 @@ import { useFavorites, useToggleFavorite, useFavoriteEvents } from '@/hooks/useF
 import { useLocations } from '@/hooks/useLocations';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { useAppMode } from '@/contexts/AppModeContext';
-import SportsEventsPage from '@/components/sports/SportsEventsPage';
 import {
   parseEventsUrl,
   serializeEventsUrl,
@@ -32,9 +31,17 @@ import {
 import SEO from '@/components/common/SEO';
 import styles from './EventsPage.module.css';
 
+const SportsEventsPage = lazy(() => import('@/components/sports/SportsEventsPage'));
+
 const EventsPage = () => {
   const { appMode } = useAppMode();
-  if (appMode === 'deportes') return <SportsEventsPage />;
+  if (appMode === 'deportes') {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-background" />}>
+        <SportsEventsPage />
+      </Suspense>
+    );
+  }
   return <CultureEventsPage />;
 };
 

@@ -14,6 +14,10 @@ import {
   parseVerveClubScheduleHtml,
   VERVE_MALAGA_CLUBS,
 } from "../_shared/sports-sync/verveFootball.ts";
+import {
+  chunkArray,
+  hasSportsRowChanged,
+} from "../_shared/sports-sync/upsert.ts";
 
 // ============================================================================
 // CONSTANTS
@@ -1428,30 +1432,38 @@ Deno.serve(async (req) => {
     }
 
     const rows = Array.from(rowsByKey.values());
+    const rowsToUpsert: typeof rows = [];
+    const unchangedIds: string[] = [];
 
     // Merge with existing canonical rows so a second source enriches instead of wiping fields
     if (rows.length > 0) {
       const keys = rows.map((r) => r.dedupe_key);
       const { data: existingRows } = await supabase
         .from("sports_events")
-        .select("dedupe_key, tickets_url, image_url, competition, address, price_info")
+        .select("id, dedupe_key, title, sport_category, teams, start_datetime, start_date, venue_name, city, address, tickets_url, image_url, competition, price_info, status, missed_syncs")
         .in("dedupe_key", keys);
       const existingByKey = new Map<string, any>();
       for (const ex of existingRows || []) existingByKey.set(ex.dedupe_key, ex);
       for (const r of rows) {
         const ex = existingByKey.get(r.dedupe_key);
-        if (!ex) continue;
-        if (!r.tickets_url && ex.tickets_url) r.tickets_url = ex.tickets_url;
-        if (!r.image_url && ex.image_url) r.image_url = ex.image_url;
-        if (!r.competition && ex.competition) r.competition = ex.competition;
-        if (!r.address && ex.address) r.address = ex.address;
-        if (!r.price_info && sanitizePriceInfo(ex.price_info)) r.price_info = sanitizePriceInfo(ex.price_info);
+        if (ex) {
+          if (!r.tickets_url && ex.tickets_url) r.tickets_url = ex.tickets_url;
+          if (!r.image_url && ex.image_url) r.image_url = ex.image_url;
+          if (!r.competition && ex.competition) r.competition = ex.competition;
+          if (!r.address && ex.address) r.address = ex.address;
+          if (!r.price_info && sanitizePriceInfo(ex.price_info)) r.price_info = sanitizePriceInfo(ex.price_info);
+        }
+        if (ex && !hasSportsRowChanged(ex, r)) {
+          unchangedIds.push(ex.id);
+        } else {
+          rowsToUpsert.push(r);
+        }
       }
     }
 
-    // Upsert in batches
-    for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-      const batch = rows.slice(i, i + BATCH_SIZE);
+    // Upsert only new or modified rows in batches
+    for (let i = 0; i < rowsToUpsert.length; i += BATCH_SIZE) {
+      const batch = rowsToUpsert.slice(i, i + BATCH_SIZE);
       const { error: upsertError } = await supabase
         .from("sports_events")
         .upsert(batch, { onConflict: "dedupe_key", ignoreDuplicates: false })
@@ -1465,8 +1477,23 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Refresh last_seen_at / updated_at for unchanged rows in a single batched UPDATE per chunk
+    let unchangedTouched = 0;
+    for (const idChunk of chunkArray(unchangedIds, 100)) {
+      const { error: touchErr } = await supabase
+        .from("sports_events")
+        .update({ last_seen_at: nowIso, missed_syncs: 0, updated_at: nowIso })
+        .in("id", idChunk);
+      if (touchErr) {
+        console.warn(`[sync-sports] Batch touch error: ${touchErr.message}`);
+      } else {
+        unchangedTouched += idChunk.length;
+      }
+    }
+    const seenTotal = upserted + unchangedTouched;
+
     // Archive stale upcoming rows for active team-schedule sources when this run succeeded
-    if (TEAM_SCHEDULE_SOURCES.has(source.slug) && upserted > 0 && failed === 0) {
+    if (TEAM_SCHEDULE_SOURCES.has(source.slug) && seenTotal > 0 && failed === 0) {
       const cutoffIso = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
       const todayStr = toMadridDate(nowIso);
       await supabase
@@ -1500,11 +1527,11 @@ Deno.serve(async (req) => {
       .update({
         last_sync_at: finishedAtIso,
         last_attempt_at: finishedAtIso,
-        last_status: upserted > 0 ? "success" : "empty",
-        ...(upserted > 0 ? { last_success_at: finishedAtIso, consecutive_failures: 0 } : {}),
+        last_status: seenTotal > 0 ? "success" : "empty",
+        ...(seenTotal > 0 ? { last_success_at: finishedAtIso, consecutive_failures: 0 } : {}),
         last_error: null,
         items_fetched: rawEvents.length,
-        items_upserted: upserted,
+        items_upserted: seenTotal,
       })
       .eq("id", source.id);
 
@@ -1544,6 +1571,7 @@ Deno.serve(async (req) => {
     let searchFailed = 0;
     let searchFetched = 0;
     let searchSkippedProvince = 0;
+    const searchRowsByKey = new Map<string, any>();
 
     for (const query of SEARCH_QUERIES) {
       console.log(`[sync-sports] Searching: "${query}"`);
@@ -1616,16 +1644,8 @@ Deno.serve(async (req) => {
               status: "scheduled",
               is_in_malaga_province: true,
             };
-
-            const { error: upsertErr } = await supabase
-              .from("sports_events")
-              .upsert(row, { onConflict: "dedupe_key", ignoreDuplicates: false });
-
-            if (upsertErr) {
-              searchFailed++;
-              console.warn(`[sync-sports] Search upsert error: ${upsertErr.message}`);
-            } else {
-              searchUpserted++;
+            if (!searchRowsByKey.has(dedupeKey)) {
+              searchRowsByKey.set(dedupeKey, row);
             }
           } catch (e) {
             searchFailed++;
@@ -1635,6 +1655,30 @@ Deno.serve(async (req) => {
 
       // Small delay between search queries
       await new Promise((r) => setTimeout(r, 1000));
+    }
+
+    // Batch upsert only new/changed search-discovered rows
+    const searchRows = Array.from(searchRowsByKey.values());
+    if (searchRows.length > 0) {
+      const searchKeys = searchRows.map((r) => r.dedupe_key);
+      const { data: existingSearch } = await supabase
+        .from("sports_events")
+        .select("id, dedupe_key, title, sport_category, teams, start_datetime, start_date, venue_name, city, address, tickets_url, image_url, competition, price_info, status, missed_syncs")
+        .in("dedupe_key", searchKeys);
+      const existingSearchMap = new Map<string, any>();
+      for (const ex of existingSearch || []) existingSearchMap.set(ex.dedupe_key, ex);
+      const changedSearchRows = searchRows.filter((r) => hasSportsRowChanged(existingSearchMap.get(r.dedupe_key), r));
+      for (const batch of chunkArray(changedSearchRows, BATCH_SIZE)) {
+        const { error: upsertErr } = await supabase
+          .from("sports_events")
+          .upsert(batch, { onConflict: "dedupe_key", ignoreDuplicates: false });
+        if (upsertErr) {
+          searchFailed += batch.length;
+          console.warn(`[sync-sports] Search batch upsert error: ${upsertErr.message}`);
+        } else {
+          searchUpserted += batch.length;
+        }
+      }
     }
 
     if (searchRunId) {

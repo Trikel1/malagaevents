@@ -51,7 +51,7 @@ export interface SyncStats {
 /**
  * Get sync status and stats for admin dashboard
  */
-export const useSyncStats = () => {
+export const useSyncStats = (enabled = true) => {
   return useQuery({
     queryKey: ['sync-stats'],
     queryFn: async (): Promise<SyncStats> => {
@@ -91,7 +91,9 @@ export const useSyncStats = () => {
         recentSyncs: (recentSyncsRes.data || []) as SyncRun[],
       };
     },
-    refetchInterval: 30000, // Refresh every 30 seconds
+    enabled,
+    refetchInterval: enabled ? 60_000 : false,
+    refetchIntervalInBackground: false,
   });
 };
 

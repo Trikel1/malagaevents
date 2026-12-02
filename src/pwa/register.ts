@@ -50,8 +50,14 @@ export const registerPWA = () => {
   }
   if (!("serviceWorker" in navigator)) return;
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register(SW_URL, { scope: "/" }).catch(() => {
-      /* silent — offline support is a progressive enhancement */
-    });
+    navigator.serviceWorker
+      .register(SW_URL, { scope: "/", updateViaCache: "none" })
+      .then((reg) => {
+        // Check for a fresher SW once on load without forcing reload loops.
+        reg.update().catch(() => {});
+      })
+      .catch(() => {
+        /* silent — offline support is a progressive enhancement */
+      });
   });
 };

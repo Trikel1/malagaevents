@@ -122,7 +122,7 @@
 .scope :global(.home-section-action) { min-height: 44px; height: auto; white-space: normal; font-size: 14px; color: hsl(var(--primary)); padding-inline: 8px; }
 .scope :global(.home-collection) { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 3px 16px; margin-inline: -3px; }
 .scope :global(.home-collection > *) { flex: 0 0 min(82vw, 290px); min-width: 0; scroll-snap-align: start; }
-.scope :global(.home-event-card) { position: relative; min-width: 0; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--home-radius-card); overflow: hidden; }
+.scope :global(.home-event-card) { position: relative; min-width: 0; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--home-radius-card); overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 136px; }
 .scope :global(.home-event-link) { display: flex; flex-direction: column; height: 100%; color: inherit; }
 .scope :global(.home-event-content) { padding: 18px; }
 .scope :global(.home-event-content h3) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 1.35; margin-block: 8px 12px; margin-inline: 0 32px; overflow-wrap: anywhere; }

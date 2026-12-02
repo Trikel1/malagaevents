@@ -56,3 +56,97 @@ export function decideDeactivations(
   }
   return out;
 }
+
+export function chunkArray<T>(items: T[], size = 100): T[][] {
+  if (items.length === 0) return [];
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
+
+export interface DeactivationGroup {
+  nextMissed: number;
+  nextStatus: string | null;
+  ids: string[];
+}
+
+/**
+ * Group deactivation decisions by (nextMissed, nextStatus) so callers issue one
+ * batched `UPDATE ... WHERE id IN (...)` per distinct target state instead of
+ * one query per row.
+ */
+export function groupDeactivationUpdates(
+  decisions: Array<{ id: string; nextMissed: number; nextStatus: string | null }>,
+): DeactivationGroup[] {
+  const buckets = new Map<string, DeactivationGroup>();
+  for (const d of decisions) {
+    const key = `${d.nextMissed}::${d.nextStatus ?? ""}`;
+    const bucket = buckets.get(key);
+    if (bucket) {
+      bucket.ids.push(d.id);
+    } else {
+      buckets.set(key, { nextMissed: d.nextMissed, nextStatus: d.nextStatus, ids: [d.id] });
+    }
+  }
+  return Array.from(buckets.values());
+}
+
+export interface ComparableSportsRow {
+  title: string | null;
+  sport_category: string | null;
+  teams: string | null;
+  start_datetime: string | null;
+  start_date: string | null;
+  venue_name: string | null;
+  city: string | null;
+  address?: string | null;
+  tickets_url?: string | null;
+  image_url?: string | null;
+  competition?: string | null;
+  price_info?: string | null;
+  status?: string | null;
+  missed_syncs?: number | null;
+}
+
+function normVal(v: string | null | undefined): string {
+  return (v ?? "").trim();
+}
+
+function sameInstant(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  const ta = Date.parse(a);
+  const tb = Date.parse(b);
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return a === b;
+  return ta === tb;
+}
+
+/**
+ * Returns true only when a freshly scraped row differs semantically from the
+ * stored row (or needs to be resurrected from a non-scheduled / missed state).
+ * Skipping full-row ON CONFLICT upserts for unchanged rows avoids index bloat
+ * and WAL churn on hourly sync runs.
+ */
+export function hasSportsRowChanged(
+  existing: ComparableSportsRow | null | undefined,
+  candidate: ComparableSportsRow,
+): boolean {
+  if (!existing) return true;
+  if (existing.status !== (candidate.status ?? "scheduled")) return true;
+  if ((existing.missed_syncs ?? 0) !== 0) return true;
+  if (normVal(existing.title) !== normVal(candidate.title)) return true;
+  if (normVal(existing.sport_category) !== normVal(candidate.sport_category)) return true;
+  if (normVal(existing.teams) !== normVal(candidate.teams)) return true;
+  if (!sameInstant(existing.start_datetime, candidate.start_datetime)) return true;
+  if (normVal(existing.start_date) !== normVal(candidate.start_date)) return true;
+  if (normVal(existing.venue_name) !== normVal(candidate.venue_name)) return true;
+  if (normVal(existing.city) !== normVal(candidate.city)) return true;
+  if (normVal(existing.address) !== normVal(candidate.address)) return true;
+  if (normVal(existing.tickets_url) !== normVal(candidate.tickets_url)) return true;
+  if (normVal(existing.image_url) !== normVal(candidate.image_url)) return true;
+  if (normVal(existing.competition) !== normVal(candidate.competition)) return true;
+  if (normVal(existing.price_info) !== normVal(candidate.price_info)) return true;
+  return false;
+}

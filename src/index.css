@@ -310,8 +310,8 @@
 @layer components {
   .glass-panel {
     background: hsl(var(--glass-background));
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
     border: 1px solid hsl(var(--glass-border));
     box-shadow:
       0 1px 0 hsl(var(--glass-highlight)) inset,
@@ -340,8 +340,6 @@
 
   .glass-button {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(14px) saturate(150%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
     border: 1px solid hsl(var(--glass-border));
     border-radius: 999px;
     box-shadow: 0 1px 0 hsl(var(--glass-highlight)) inset, 0 6px 16px -10px hsl(var(--glass-shadow));
@@ -349,9 +347,7 @@
   }
 
   .glass-chip {
-    background: hsl(var(--glass-surface));
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    background: hsl(var(--glass-surface-strong));
     border: 1px solid hsl(var(--glass-border));
     border-radius: 999px;
     transition: transform var(--liquid-transition), background-color var(--liquid-transition);
@@ -361,8 +357,8 @@
     background:
       linear-gradient(180deg, hsl(0 0% 100% / 0.98) 0%, hsl(200 30% 98% / 0.96) 100%),
       hsl(var(--surface-elevated));
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(130%);
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
     border: 1px solid hsl(var(--border) / 0.7);
     box-shadow:
       0 1px 0 hsl(0 0% 100% / 0.6) inset,
@@ -383,8 +379,8 @@
   .glass-dropdown,
   .glass-modal {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
     border: 1px solid hsl(var(--glass-border));
     border-radius: var(--liquid-radius);
     box-shadow: 0 24px 60px -24px hsl(var(--glass-shadow));
@@ -392,8 +388,8 @@
 
   .glass-input {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(14px) saturate(150%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid hsl(var(--glass-border));
     border-radius: var(--liquid-radius);
   }
@@ -455,27 +451,24 @@
     linear-gradient(180deg, hsl(215 32% 10%) 0%, hsl(215 38% 7%) 100%);
 }
 
-/* Legacy blob elements kept for compatibility but rendered as extremely subtle
-   accent layers — no motion, no dominance. */
+/* Ambient accent blobs rendered with pure radial gradients (zero CSS blur pass)
+   to avoid giant offscreen compositor textures and scroll jank in Safari. */
 .liquid-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(120px);
-  opacity: 0.12;
+  opacity: 0.2;
   pointer-events: none;
-  will-change: opacity;
-  transition: opacity var(--liquid-motion-slow) var(--liquid-ease),
-              background-color var(--liquid-motion-slow) var(--liquid-ease);
+  transition: opacity var(--liquid-motion-slow) var(--liquid-ease);
 }
 .liquid-blob-1 {
   width: 60vw; height: 60vw; top: 10%; left: 55%;
-  background: hsl(200 78% 72% / 0.5);
+  background: radial-gradient(circle, hsl(200 78% 72% / 0.35) 0%, transparent 70%);
 }
 .liquid-blob-2 {
   width: 55vw; height: 55vw; bottom: 5%; left: -15%;
-  background: hsl(188 68% 70% / 0.5);
+  background: radial-gradient(circle, hsl(188 68% 70% / 0.35) 0%, transparent 70%);
 }
-.dark .liquid-blob { opacity: 0.08; }
+.dark .liquid-blob { opacity: 0.14; }
 
 
 /* Sports mode on shared routes (calendar, map, pharmacies…) keeps the light
@@ -487,8 +480,8 @@
     radial-gradient(70% 55% at 50% 100%, hsl(210 65% 92% / 0.5) 0%, transparent 65%),
     linear-gradient(180deg, hsl(160 30% 98%) 0%, hsl(200 30% 98%) 100%);
 }
-[data-mode="deportes"]:not(.sports-theme) .liquid-blob-1 { background: hsl(190 80% 65% / 0.35); }
-[data-mode="deportes"]:not(.sports-theme) .liquid-blob-2 { background: hsl(150 60% 60% / 0.32); }
+[data-mode="deportes"]:not(.sports-theme) .liquid-blob-1 { background: radial-gradient(circle, hsl(190 80% 65% / 0.25) 0%, transparent 70%); }
+[data-mode="deportes"]:not(.sports-theme) .liquid-blob-2 { background: radial-gradient(circle, hsl(150 60% 60% / 0.22) 0%, transparent 70%); }
 
 /* Deportes module: single opaque cinematic ramp, covers the safe area too. */
 .sports-theme .liquid-backdrop,
@@ -524,8 +517,8 @@
   background-color: var(--mode-switch-surface);
   border-color: var(--mode-switch-border);
   box-shadow: var(--mode-switch-shadow);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   isolation: isolate;
   transition: background-color var(--liquid-motion-normal) var(--liquid-ease),
     border-color var(--liquid-motion-normal) var(--liquid-ease),

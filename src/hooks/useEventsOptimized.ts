@@ -54,6 +54,9 @@ const generateQueryKey = (options: UseEventsOptions) => {
 const computePresetRange = (preset: NonNullable<EventFilters['datePreset']>, now: Date): [Date, Date] =>
   madridPresetRange(preset, now);
 
+const EVENT_OPTIMIZED_LIST_FIELDS =
+  'id,title,category,event_type,start_at,end_at,venue_name,address,lat,lng,location_normalized,province,image_url,is_free,price_info,ticket_url,buy_url,tags,venue_id,location_id,is_family_friendly,is_outdoor,audience,age_min,age_max,venues(id,name,lat,lng),locations(id,name)';
+
 const fetchEvents = async (
   options: UseEventsOptions,
   signal?: AbortSignal
@@ -65,7 +68,7 @@ const fetchEvents = async (
 
   let query = supabase
     .from('events')
-    .select('*, venues(*), locations(*)', { count: 'exact' })
+    .select(EVENT_OPTIMIZED_LIST_FIELDS, { count: 'exact' })
     .eq('status', 'published')
     .order('start_at', { ascending: true });
 
@@ -258,8 +261,8 @@ export const useEventsOptimized = (options: UseEventsOptions = {}) => {
       return allPages.length;
     },
     enabled: options.enabled !== false,
-    staleTime: 30000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     retry: 1,
   });
 
@@ -285,8 +288,8 @@ export const useEventsPaginatedOptimized = (options: UseEventsOptions = {}) => {
     queryKey: [...generateQueryKey(options), 'paginated'],
     queryFn: ({ signal }) => fetchEvents(options, signal),
     enabled: options.enabled !== false,
-    staleTime: 30000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -324,8 +327,8 @@ export const useCalendarOccurrencesOptimized = (
             is_free,
             status,
             event_type,
-            venues(*),
-            locations(*)
+            venues(id,name,lat,lng),
+            locations(id,name)
           )
         `)
         .gte('start_datetime', dateFrom.toISOString())
@@ -378,7 +381,7 @@ export const useCalendarOccurrencesOptimized = (
 
       return { occurrences, groupedByDate };
     },
-    staleTime: 60000, // Cache for 1 minute
-    gcTime: 5 * 60 * 1000,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };

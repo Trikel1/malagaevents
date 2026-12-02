@@ -90,6 +90,9 @@ async function fetchSportsEvents(filters: SportsEventsFilters): Promise<SportEve
     .select('id, title, sport_category, teams, competition, start_datetime, start_date, venue_name, city, address, tickets_url, image_url, price_info, source_url, updated_at')
     .eq('status', 'scheduled')
     .eq('is_in_malaga_province', true)
+    // Ordering by (start_date, start_datetime) matches idx_sports_events_active_schedule
+    // and avoids scanning thousands of past rows.
+    .order('start_date', { ascending: true })
     .order('start_datetime', { ascending: true });
 
   if (filters.fromDate) {
@@ -131,7 +134,7 @@ export function useSportsEvents(filters: SportsEventsFilters) {
   return useQuery({
     queryKey: ['sports-events', rest],
     queryFn: () => fetchSportsEvents(rest),
-    staleTime: 60_000,
+    staleTime: 2 * 60_000,
     enabled,
   });
 }
@@ -154,7 +157,7 @@ export function useSportsEventsByDay(date: string) {
 async function fetchSportsVenues(): Promise<SportVenue[]> {
   const { data, error } = await supabase
     .from('sports_venues')
-    .select('*')
+    .select('id, name, sports, city, address, lat, lng')
     .order('name');
   if (error) throw error;
   return (data || []).map(v => ({
@@ -172,6 +175,6 @@ export function useSportsVenues() {
   return useQuery({
     queryKey: ['sports-venues'],
     queryFn: fetchSportsVenues,
-    staleTime: 5 * 60_000,
+    staleTime: 10 * 60_000,
   });
 }

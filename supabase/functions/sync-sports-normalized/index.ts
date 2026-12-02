@@ -17,7 +17,11 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import type { CanonicalSportsEvent } from "../_shared/sports-sync/types.ts";
 import { fetchJsonFeed } from "../_shared/sports-sync/adapters/json.ts";
 import { computeFingerprint, computePayloadHash } from "../_shared/sports-sync/fingerprint.ts";
-import { decideDeactivations } from "../_shared/sports-sync/upsert.ts";
+import {
+  chunkArray,
+  decideDeactivations,
+  groupDeactivationUpdates,
+} from "../_shared/sports-sync/upsert.ts";
 import { runSourceAdapter } from "../_shared/sports-sync/adapters/sources.ts";
 import { checkRobots } from "../_shared/sports-sync/robots.ts";
 import { resolvePlacement } from "../_shared/sports-sync/placement.ts";
@@ -219,6 +223,8 @@ async function processSource(
 
   const seenExternal = new Set<string>();
   const seenFp = new Set<string>();
+  const toInsert: Array<ReturnType<typeof toRow>> = [];
+  const unchangedIds: string[] = [];
 
   for (const { ev, hash, fingerprint } of prepared) {
     const existing = ev.external_id
@@ -227,15 +233,11 @@ async function processSource(
 
     try {
       if (!existing) {
-        const { error } = await sb.from("sports_events").insert(toRow(ev, hash, fingerprint, nowIso));
-        if (error) { counters.errors++; continue; }
-        counters.inserted++;
+        toInsert.push(toRow(ev, hash, fingerprint, nowIso));
       } else if (existing.raw_payload_hash === hash
                  && existing.status !== "cancelled_or_unpublished"
                  && existing.status !== "missing_from_feed") {
-        await sb.from("sports_events")
-          .update({ last_seen_at: nowIso, missed_syncs: 0 })
-          .eq("id", existing.id);
+        unchangedIds.push(existing.id);
         counters.unchanged++;
       } else {
         const { error } = await sb.from("sports_events")
@@ -250,6 +252,30 @@ async function processSource(
 
     if (ev.external_id) seenExternal.add(ev.external_id);
     else seenFp.add(fingerprint);
+  }
+
+  // Batch inserts in chunks of 50 (fall back to row-by-row only if a chunk fails).
+  for (const chunk of chunkArray(toInsert, 50)) {
+    const { error } = await sb.from("sports_events").insert(chunk);
+    if (!error) {
+      counters.inserted += chunk.length;
+    } else {
+      for (const row of chunk) {
+        const { error: rowErr } = await sb.from("sports_events").insert(row);
+        if (rowErr) counters.errors++;
+        else counters.inserted++;
+      }
+    }
+  }
+
+  // Single batched UPDATE per 100 unchanged rows instead of N row-by-row updates.
+  for (const idChunk of chunkArray(unchangedIds, 100)) {
+    const { error } = await sb.from("sports_events")
+      .update({ last_seen_at: nowIso, missed_syncs: 0 })
+      .in("id", idChunk);
+    if (error) {
+      console.warn(`[sync-sports-normalized] Batch touch failed: ${error.message}`);
+    }
   }
 
   // Empty-run safety: only run deactivation pass if we parsed at least one
@@ -279,11 +305,15 @@ async function processSource(
       "cancelled_or_unpublished",
     );
 
-    for (const d of decisions) {
-      await sb.from("sports_events")
-        .update({ missed_syncs: d.nextMissed, status: d.nextStatus })
-        .eq("id", d.id);
-      if (d.nextStatus === "cancelled_or_unpublished") counters.deactivated++;
+    for (const group of groupDeactivationUpdates(decisions)) {
+      for (const idChunk of chunkArray(group.ids, 100)) {
+        await sb.from("sports_events")
+          .update({ missed_syncs: group.nextMissed, status: group.nextStatus })
+          .in("id", idChunk);
+      }
+      if (group.nextStatus === "cancelled_or_unpublished") {
+        counters.deactivated += group.ids.length;
+      }
     }
   }
 
