@@ -31,6 +31,7 @@ describe("parseSportsHtml — Málaga capital fixture", () => {
     sourceUrl: "https://deporte.malaga.eu/agenda/",
     defaultMunicipality: "Málaga",
     defaultCategory: "other",
+    now: new Date("2026-10-01T12:00:00+02:00"),
   });
 
   it("keeps future events and drops archived ones outside the window", () => {
