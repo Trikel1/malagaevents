@@ -214,6 +214,32 @@ describe('visit-costa-del-sol adapter', () => {
     expect(ev!.ticketUrl).toBe('https://linke-arte.com/esp/en/5-aniv-alameda-ama-break-fest');
   });
 
+  it('limits concurrent requests and preserves sitemap order despite out-of-order responses', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const requests: string[] = [];
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      const url = JSON.parse(String(init?.body)).url as string;
+      requests.push(url);
+      active++;
+      maxActive = Math.max(active, maxActive);
+      await new Promise((resolve) => setTimeout(resolve, url.includes('109423') ? 40 : 10));
+      active--;
+      return new Response(JSON.stringify({ data: VS_DETAIL }), { status: 200 });
+    };
+    const events = await runVisitCostaDelSol({
+      firecrawl: { apiKey: 'fixture', fetchImpl },
+      sitemapGet: async () => VS_SITEMAP,
+      limit: 8,
+      detailDelayMs: 0,
+    });
+    expect(maxActive).toBe(4);
+    expect(requests).toHaveLength(8);
+    expect(events.map((event) => event.sourceUrl)).toEqual(
+      extractVisitSitemapLinks(VS_SITEMAP).slice(0, 8).map((item) => item.detailUrl),
+    );
+  });
+
   it('two identical passes yield identical externalId + dedupe_key', async () => {
     const cfg = () => ({
       firecrawl: { apiKey: 'k', fetchImpl: buildFakeFirecrawlFetch(VS_DETAIL.markdown) },
