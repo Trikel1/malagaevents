@@ -261,7 +261,7 @@ export const useRunScraping = () => {
   });
 };
 
-export const useAdminStats = () => {
+export const useAdminStats = (enabled = true) => {
   return useQuery({
     queryKey: ['admin-stats'],
     queryFn: async () => {
@@ -279,6 +279,8 @@ export const useAdminStats = () => {
         lastSyncAt: syncRunsRes.data?.[0]?.finished_at || null,
       };
     },
-    refetchInterval: 30000,
+    enabled,
+    refetchInterval: enabled ? 60_000 : false,
+    refetchIntervalInBackground: false,
   });
 };

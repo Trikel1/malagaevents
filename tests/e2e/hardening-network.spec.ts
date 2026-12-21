@@ -38,6 +38,9 @@ for (const entry of [
       if (entry.route.startsWith('/map')) await expect(page.getByRole('complementary').getByText('No hemos podido cargar los puntos del mapa.', { exact: true })).toBeVisible({ timeout: 10000 });
       const retry = page.getByRole('button', { name: 'Reintentar', exact: true }).first();
       await expect(retry).toBeVisible({ timeout: 10000 });
+      if (entry.route === '/events') {
+        await expect(page.getByText('No se pudieron cargar los datos. Inténtalo de nuevo.', { exact: true })).toBeVisible();
+      }
       if (entry.route === '/calendar') await expect(page.getByText('No hay eventos este día', { exact: true })).toHaveCount(0);
       recover();
       await retry.click();

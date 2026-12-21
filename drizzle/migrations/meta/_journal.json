@@ -36,6 +36,13 @@
       "when": 1796067959592,
       "tag": "0004_restrict_internal_tables_and_ai_image_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796236209549,
+      "tag": "0005_optimize_sports_and_events_indexes",
+      "breakpoints": true
     }
   ]
 }

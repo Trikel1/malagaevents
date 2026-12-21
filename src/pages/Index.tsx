@@ -117,7 +117,7 @@ const Index = () => {
   const { data: upcomingEvents, isLoading: loadingUpcoming, isError: upcomingError, refetch: refetchUpcoming } = useEvents({
     limit: 24, enabled: appMode === 'eventos',
   });
-  const upcomingList = (upcomingEvents ?? []).filter(event => event.id !== featuredId).slice(0, 3);
+  const upcomingList = (upcomingEvents ?? []).filter(event => event.id !== featuredId).slice(0, 4);
 
   const { data: favorites } = useFavorites();
   const toggleFavorite = useToggleFavorite();
@@ -316,11 +316,11 @@ const Index = () => {
                   {t('home.sections.viewAll')} <ChevronRight className="home-arrow" size={16} aria-hidden />
                 </Button>
               </div>
-              {loadingUpcoming ? <div role="status" aria-label={t('common.loading')} className="home-compact-grid">
-                {[1, 2].map(i => <EventCardSkeleton key={i} />)}
+              {loadingUpcoming ? <div role="status" aria-label={t('common.loading')} className="home-upcoming-grid">
+                {[1, 2, 3, 4].map(i => <EventCardSkeleton key={i} />)}
               </div> : upcomingError ? <div className="home-notice" role="alert">
                 <p>{t('errors.loadFailed')}</p><Button onClick={() => refetchUpcoming()}>{t('common.retry')}</Button>
-              </div> : upcomingList.length ? <div className="home-compact-grid">
+              </div> : upcomingList.length ? <div className="home-upcoming-grid">
                 {upcomingList.map(event => <HomeEventCard key={event.id} event={event} compact
                   isFavorite={isFavorite(event.id)} onToggleFavorite={handleToggleFavorite} />)}
               </div> : <p className="home-note">{t(upcomingEvents?.length ? 'home.pilot.onlyFeatured' : 'home.pilot.noUpcoming')}</p>}
@@ -352,7 +352,7 @@ const Index = () => {
                     {t('home.weekend.errorTitle', 'No hemos podido cargar los planes del finde')}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t('home.weekend.errorHelp', 'Puede ser un problema de conexión. Inténtalo de nuevo.')}
+                    {t('home.weekend.errorHelp', 'Inténtalo de nuevo en unos momentos.')}
                   </p>
                   <Button variant="outline" className="mt-3 h-11 px-5" onClick={() => refetchWeekend()}>
                     {t('common.retry', 'Reintentar')}

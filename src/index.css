@@ -310,8 +310,8 @@
 @layer components {
   .glass-panel {
     background: hsl(var(--glass-background));
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
     border: 1px solid hsl(var(--glass-border));
     box-shadow:
       0 1px 0 hsl(var(--glass-highlight)) inset,
@@ -340,8 +340,6 @@
 
   .glass-button {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(14px) saturate(150%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
     border: 1px solid hsl(var(--glass-border));
     border-radius: 999px;
     box-shadow: 0 1px 0 hsl(var(--glass-highlight)) inset, 0 6px 16px -10px hsl(var(--glass-shadow));
@@ -349,9 +347,7 @@
   }
 
   .glass-chip {
-    background: hsl(var(--glass-surface));
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    background: hsl(var(--glass-surface-strong));
     border: 1px solid hsl(var(--glass-border));
     border-radius: 999px;
     transition: transform var(--liquid-transition), background-color var(--liquid-transition);
@@ -361,8 +357,8 @@
     background:
       linear-gradient(180deg, hsl(0 0% 100% / 0.98) 0%, hsl(200 30% 98% / 0.96) 100%),
       hsl(var(--surface-elevated));
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(130%);
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
     border: 1px solid hsl(var(--border) / 0.7);
     box-shadow:
       0 1px 0 hsl(0 0% 100% / 0.6) inset,
@@ -383,8 +379,8 @@
   .glass-dropdown,
   .glass-modal {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
     border: 1px solid hsl(var(--glass-border));
     border-radius: var(--liquid-radius);
     box-shadow: 0 24px 60px -24px hsl(var(--glass-shadow));
@@ -392,8 +388,8 @@
 
   .glass-input {
     background: hsl(var(--glass-surface-strong));
-    backdrop-filter: blur(14px) saturate(150%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid hsl(var(--glass-border));
     border-radius: var(--liquid-radius);
   }
@@ -455,27 +451,24 @@
     linear-gradient(180deg, hsl(215 32% 10%) 0%, hsl(215 38% 7%) 100%);
 }
 
-/* Legacy blob elements kept for compatibility but rendered as extremely subtle
-   accent layers — no motion, no dominance. */
+/* Ambient accent blobs rendered with pure radial gradients (zero CSS blur pass)
+   to avoid giant offscreen compositor textures and scroll jank in Safari. */
 .liquid-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(120px);
-  opacity: 0.12;
+  opacity: 0.2;
   pointer-events: none;
-  will-change: opacity;
-  transition: opacity var(--liquid-motion-slow) var(--liquid-ease),
-              background-color var(--liquid-motion-slow) var(--liquid-ease);
+  transition: opacity var(--liquid-motion-slow) var(--liquid-ease);
 }
 .liquid-blob-1 {
   width: 60vw; height: 60vw; top: 10%; left: 55%;
-  background: hsl(200 78% 72% / 0.5);
+  background: radial-gradient(circle, hsl(200 78% 72% / 0.35) 0%, transparent 70%);
 }
 .liquid-blob-2 {
   width: 55vw; height: 55vw; bottom: 5%; left: -15%;
-  background: hsl(188 68% 70% / 0.5);
+  background: radial-gradient(circle, hsl(188 68% 70% / 0.35) 0%, transparent 70%);
 }
-.dark .liquid-blob { opacity: 0.08; }
+.dark .liquid-blob { opacity: 0.14; }
 
 
 /* Sports mode on shared routes (calendar, map, pharmacies…) keeps the light
@@ -487,8 +480,8 @@
     radial-gradient(70% 55% at 50% 100%, hsl(210 65% 92% / 0.5) 0%, transparent 65%),
     linear-gradient(180deg, hsl(160 30% 98%) 0%, hsl(200 30% 98%) 100%);
 }
-[data-mode="deportes"]:not(.sports-theme) .liquid-blob-1 { background: hsl(190 80% 65% / 0.35); }
-[data-mode="deportes"]:not(.sports-theme) .liquid-blob-2 { background: hsl(150 60% 60% / 0.32); }
+[data-mode="deportes"]:not(.sports-theme) .liquid-blob-1 { background: radial-gradient(circle, hsl(190 80% 65% / 0.25) 0%, transparent 70%); }
+[data-mode="deportes"]:not(.sports-theme) .liquid-blob-2 { background: radial-gradient(circle, hsl(150 60% 60% / 0.22) 0%, transparent 70%); }
 
 /* Deportes module: single opaque cinematic ramp, covers the safe area too. */
 .sports-theme .liquid-backdrop,
@@ -503,7 +496,15 @@
 .liquid-page-shell {
   position: relative;
   z-index: 1;
-  animation: liquid-page-enter var(--liquid-motion-normal) var(--liquid-ease) both;
+  animation: liquid-page-enter var(--liquid-motion-normal) var(--liquid-ease) backwards;
+}
+
+.app-global-footer {
+  border-top: 1px solid hsl(var(--border) / 0.6);
+  margin-top: 24px;
+}
+.sports-theme .app-global-footer {
+  border-top-color: hsl(var(--sportsx-line));
 }
 
 /* Shared glass selector: the same element slides between both Home modes. */
@@ -516,8 +517,8 @@
   background-color: var(--mode-switch-surface);
   border-color: var(--mode-switch-border);
   box-shadow: var(--mode-switch-shadow);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   isolation: isolate;
   transition: background-color var(--liquid-motion-normal) var(--liquid-ease),
     border-color var(--liquid-motion-normal) var(--liquid-ease),
@@ -956,3 +957,178 @@
 }
 
 
+
+/* Deportes: los encabezados con degradado de marca (Perfil, etc.) usan la gama verde. */
+.sports-theme .bg-gradient-hero {
+  background-image: linear-gradient(160deg, hsl(170 45% 19%), hsl(161 94% 24%) 60%, hsl(175 50% 12%));
+}
+
+/* Deportes: gráfica de enfrentamiento con escudos oficiales (local vs visitante). */
+.sports-matchup {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: hsl(164 38% 10%);
+}
+.sports-matchup-hero {
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+.sports-matchup-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(2.5px) saturate(1.15) brightness(0.4);
+  transform: scale(1.08);
+}
+.sports-matchup-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(66% 92% at 22% 50%, hsl(var(--matchup-home) / 0.48), transparent 72%),
+    radial-gradient(66% 92% at 78% 50%, hsl(var(--matchup-away) / 0.48), transparent 72%),
+    linear-gradient(180deg, hsl(165 40% 7% / 0.34), hsl(165 42% 5% / 0.74));
+}
+.sports-matchup-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+}
+.sports-matchup-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.sports-matchup-crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.sports-matchup-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 18px hsl(0 0% 0% / 0.62)) drop-shadow(0 0 1px hsl(0 0% 100% / 0.24));
+}
+.sports-matchup-vs {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(0 0% 100%);
+  background: hsl(164 42% 10% / 0.88);
+  border: 1px solid hsl(0 0% 100% / 0.28);
+  box-shadow: 0 4px 12px hsl(0 0% 0% / 0.4);
+  flex-shrink: 0;
+}
+.sports-matchup-name {
+  max-width: 150px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: hsl(0 0% 100% / 0.96);
+  text-shadow: 0 1px 6px hsl(0 0% 0% / 0.65);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+/* Compact 96x96 thumbnail */
+.sports-matchup-compact .sports-matchup-stage {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 3px;
+}
+.sports-matchup-compact .sports-matchup-crest img {
+  filter: drop-shadow(0 3px 8px hsl(0 0% 0% / 0.58)) drop-shadow(0 0 1px hsl(0 0% 100% / 0.2));
+}
+.sports-matchup-compact .sports-matchup-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  font-size: 7px;
+  letter-spacing: 0.03em;
+}
+/* Featured banner card */
+.sports-matchup-featured .sports-matchup-stage {
+  gap: 10px;
+  padding: 8px 12px;
+}
+.sports-matchup-featured .sports-matchup-crest {
+  max-width: 168px;
+  max-height: 168px;
+}
+.sports-matchup-featured .sports-matchup-vs {
+  width: 30px;
+  height: 30px;
+  font-size: 10px;
+}
+/* Detail 16:9 hero */
+.sports-matchup-hero .sports-matchup-stage {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.sports-matchup-hero .sports-matchup-side {
+  gap: 5px;
+}
+.sports-matchup-hero .sports-matchup-crest {
+  max-width: 164px;
+  max-height: 164px;
+}
+.sports-matchup-hero .sports-matchup-vs {
+  width: 34px;
+  height: 34px;
+  font-size: 11px;
+}
+@media (min-width: 640px) {
+  .sports-matchup-hero .sports-matchup-stage {
+    gap: 20px;
+    padding: 20px 32px;
+  }
+  .sports-matchup-hero .sports-matchup-side {
+    gap: 10px;
+  }
+  .sports-matchup-hero .sports-matchup-crest {
+    max-width: 248px;
+    max-height: 248px;
+  }
+  .sports-matchup-hero .sports-matchup-vs {
+    width: 44px;
+    height: 44px;
+    font-size: 13px;
+  }
+  .sports-matchup-name {
+    max-width: 220px;
+    font-size: 15px;
+  }
+}

@@ -17,7 +17,11 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import type { CanonicalSportsEvent } from "../_shared/sports-sync/types.ts";
 import { fetchJsonFeed } from "../_shared/sports-sync/adapters/json.ts";
 import { computeFingerprint, computePayloadHash } from "../_shared/sports-sync/fingerprint.ts";
-import { decideDeactivations } from "../_shared/sports-sync/upsert.ts";
+import {
+  chunkArray,
+  decideDeactivations,
+  groupDeactivationUpdates,
+} from "../_shared/sports-sync/upsert.ts";
 import { runSourceAdapter } from "../_shared/sports-sync/adapters/sources.ts";
 import { checkRobots } from "../_shared/sports-sync/robots.ts";
 import { resolvePlacement } from "../_shared/sports-sync/placement.ts";
@@ -157,6 +161,7 @@ async function fetchAllEvents(
   sourceType: "json" | "html" | "ics" | "rss",
   feedUrl: string,
   slug: string | null,
+  defaultCategory?: string | null,
 ): Promise<FetchedEvents> {
   if (sourceType === "json") {
     const events = (await fetchJsonFeed(feedUrl, sourceName)).events;
@@ -168,10 +173,19 @@ async function fetchAllEvents(
       sourceType,
       primaryUrl: feedUrl,
       sourceName,
+      defaultCategory,
     });
     return { events: out.events, adapterUsed: out.adapterUsed, fetchNotes: out.notes };
   }
   throw new Error(`adapter_not_supported:${sourceType}`);
+}
+
+function normalizeSourceCategory(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (!v || v === "other" || v === "otros" || v === "federation") return null;
+  if (v === "football" || v === "soccer") return "futbol";
+  if (v === "basketball") return "baloncesto";
+  return v;
 }
 
 async function processSource(
@@ -180,6 +194,7 @@ async function processSource(
   feedUrl: string,
   sourceType: "json" | "html" | "ics" | "rss",
   slug: string | null,
+  defaultCategory?: string | null,
 ) {
   const nowIso = new Date().toISOString();
   const counters = {
@@ -187,7 +202,7 @@ async function processSource(
     deactivated: 0, errors: 0, rejected: 0,
   };
   const { events, adapterUsed, fetchNotes } =
-    await fetchAllEvents(sourceName, sourceType, feedUrl, slug);
+    await fetchAllEvents(sourceName, sourceType, feedUrl, slug, defaultCategory);
 
   // Pre-compute hashes + fingerprints once.
   type Prepared = { ev: CanonicalSportsEvent; hash: string; fingerprint: string };
@@ -208,6 +223,8 @@ async function processSource(
 
   const seenExternal = new Set<string>();
   const seenFp = new Set<string>();
+  const toInsert: Array<ReturnType<typeof toRow>> = [];
+  const unchangedIds: string[] = [];
 
   for (const { ev, hash, fingerprint } of prepared) {
     const existing = ev.external_id
@@ -216,15 +233,11 @@ async function processSource(
 
     try {
       if (!existing) {
-        const { error } = await sb.from("sports_events").insert(toRow(ev, hash, fingerprint, nowIso));
-        if (error) { counters.errors++; continue; }
-        counters.inserted++;
+        toInsert.push(toRow(ev, hash, fingerprint, nowIso));
       } else if (existing.raw_payload_hash === hash
                  && existing.status !== "cancelled_or_unpublished"
                  && existing.status !== "missing_from_feed") {
-        await sb.from("sports_events")
-          .update({ last_seen_at: nowIso, missed_syncs: 0 })
-          .eq("id", existing.id);
+        unchangedIds.push(existing.id);
         counters.unchanged++;
       } else {
         const { error } = await sb.from("sports_events")
@@ -241,6 +254,30 @@ async function processSource(
     else seenFp.add(fingerprint);
   }
 
+  // Batch inserts in chunks of 50 (fall back to row-by-row only if a chunk fails).
+  for (const chunk of chunkArray(toInsert, 50)) {
+    const { error } = await sb.from("sports_events").insert(chunk);
+    if (!error) {
+      counters.inserted += chunk.length;
+    } else {
+      for (const row of chunk) {
+        const { error: rowErr } = await sb.from("sports_events").insert(row);
+        if (rowErr) counters.errors++;
+        else counters.inserted++;
+      }
+    }
+  }
+
+  // Single batched UPDATE per 100 unchanged rows instead of N row-by-row updates.
+  for (const idChunk of chunkArray(unchangedIds, 100)) {
+    const { error } = await sb.from("sports_events")
+      .update({ last_seen_at: nowIso, missed_syncs: 0 })
+      .in("id", idChunk);
+    if (error) {
+      console.warn(`[sync-sports-normalized] Batch touch failed: ${error.message}`);
+    }
+  }
+
   // Empty-run safety: only run deactivation pass if we parsed at least one
   // credible event AND had no fatal errors. Otherwise a broken fetch or a
   // temporarily-empty page would sweep every event to cancelled.
@@ -248,7 +285,10 @@ async function processSource(
     const { data: candidates } = await sb.from("sports_events")
       .select("id, external_id, fingerprint, missed_syncs, status")
       .eq("source_name", sourceName)
-      .neq("status", "cancelled_or_unpublished");
+      .neq("status", "cancelled_or_unpublished")
+      // Only evaluate rows owned by sync-sports-normalized; never deactivate
+      // legacy/AI sync-sports rows (which have both external_id and fingerprint NULL).
+      .or("external_id.not.is.null,fingerprint.not.is.null");
 
     const decisions = decideDeactivations(
       new Set<string>([
@@ -265,11 +305,15 @@ async function processSource(
       "cancelled_or_unpublished",
     );
 
-    for (const d of decisions) {
-      await sb.from("sports_events")
-        .update({ missed_syncs: d.nextMissed, status: d.nextStatus })
-        .eq("id", d.id);
-      if (d.nextStatus === "cancelled_or_unpublished") counters.deactivated++;
+    for (const group of groupDeactivationUpdates(decisions)) {
+      for (const idChunk of chunkArray(group.ids, 100)) {
+        await sb.from("sports_events")
+          .update({ missed_syncs: group.nextMissed, status: group.nextStatus })
+          .in("id", idChunk);
+      }
+      if (group.nextStatus === "cancelled_or_unpublished") {
+        counters.deactivated += group.ids.length;
+      }
     }
   }
 
@@ -323,17 +367,19 @@ Deno.serve(async (req) => {
   let sourceName = (body.sourceName ?? "malaga-sports-normalized").trim();
   let feedUrl = (body.feedUrl ?? "").trim();
   let sourceType: "json" | "html" | "ics" | "rss" = body.adapter ?? "json";
+  let defaultCategory: string | null = null;
   const slug = (body.slug ?? "").trim();
 
   if (slug) {
     const { data: srcRow } = await sb.from("sports_sources")
-      .select("id, slug, name, primary_url, source_type, enabled")
+      .select("id, slug, name, primary_url, source_type, sport_category, enabled")
       .eq("slug", slug).maybeSingle();
     if (!srcRow) return json({ error: "source_not_found", slug }, 404);
-    const r = srcRow as { id: string; slug: string; primary_url: string | null; source_type: string; enabled: boolean };
+    const r = srcRow as { id: string; slug: string; primary_url: string | null; source_type: string; sport_category?: string | null; enabled: boolean };
     if (!r.enabled) return json({ error: "source_disabled", slug }, 409);
     sourceId = r.id;
     sourceName = r.slug;
+    defaultCategory = normalizeSourceCategory(r.sport_category);
     if (!feedUrl) feedUrl = (r.primary_url ?? "").trim();
     if (r.source_type === "html" || r.source_type === "ics" || r.source_type === "json" || r.source_type === "rss") {
       sourceType = r.source_type;
@@ -391,7 +437,7 @@ Deno.serve(async (req) => {
 
   try {
     const { counters, feedCount, adapterUsed, fetchNotes } =
-      await processSource(sb, sourceName, feedUrl, sourceType, slug || null);
+      await processSource(sb, sourceName, feedUrl, sourceType, slug || null, defaultCategory);
     const durationMs = Date.now() - startedAt;
     // Honest statuses: a run that parsed nothing is NOT a success.
     // - error/partial: some rows failed to write

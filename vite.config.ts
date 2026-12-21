@@ -31,26 +31,27 @@ export default defineConfig(({ mode }) => {
         filename: "sw.js",
         manifest: false, // we ship /public/manifest.webmanifest manually
         workbox: {
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}"],
+          // Keep precache tiny (~2 KB) so installs/updates never stall mobile Chrome or Safari.
+          globPatterns: ["offline.html", "manifest.webmanifest"],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
-          navigateFallback: "/offline.html",
-          navigateFallbackDenylist: [
-            /^\/admin/,
-            /^\/auth/,
-            /^\/~oauth/,
-            /^\/api/,
-          ],
+          // Do NOT set navigateFallback here: Workbox registers NavigationRoute BEFORE
+          // runtimeCaching, which hijacked SPA routes (/sports, /events, …) with offline.html
+          // even when online. Offline fallback is handled inside NetworkFirst below.
+          navigateFallback: null,
           runtimeCaching: [
-            // App shell / HTML navigations — network-first, fallback to offline.html
+            // HTML navigations — always network-first with NO short timeout; only show
+            // /offline.html when the network genuinely fails and no cached page exists.
             {
-              urlPattern: ({ request }) => request.mode === "navigate",
+              urlPattern: ({ request, url }) =>
+                request.mode === "navigate" &&
+                !/^\/(admin|auth|~oauth|api)/.test(url.pathname),
               handler: "NetworkFirst",
               options: {
                 cacheName: "html-shell",
-                networkTimeoutSeconds: 4,
-                expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 },
+                expiration: { maxEntries: 15, maxAgeSeconds: 60 * 60 * 24 },
+                precacheFallback: { fallbackURL: "/offline.html" },
               },
             },
             // Hashed built assets — cache-first
@@ -70,7 +71,7 @@ export default defineConfig(({ mode }) => {
               handler: "StaleWhileRevalidate",
               options: {
                 cacheName: "img-same-origin",
-                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 7 },
+                expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 7 },
               },
             },
           ],

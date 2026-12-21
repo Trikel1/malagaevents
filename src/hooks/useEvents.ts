@@ -51,10 +51,11 @@ const EVENT_LIST_FIELDS =
 const fetchEvents = async (
   options: UseEventsOptions,
   signal?: AbortSignal,
+  includeCount = false,
 ): Promise<{ events: Event[]; count: number }> => {
   let query = supabase
     .from('events')
-    .select(`${EVENT_LIST_FIELDS}`, { count: 'exact' })
+    .select(EVENT_LIST_FIELDS, includeCount ? { count: 'exact' } : undefined)
     .eq('status', 'published')
     .order('start_at', { ascending: true });
 
@@ -155,7 +156,7 @@ const fetchEvents = async (
 export const useEvents = (options: UseEventsOptions = {}) => {
   return useQuery({
     queryKey: ['events', options],
-    queryFn: ({ signal }) => fetchEvents(options, signal),
+    queryFn: ({ signal }) => fetchEvents(options, signal, false),
     select: (data) => data.events,
     enabled: options.enabled ?? true,
   });
@@ -164,7 +165,7 @@ export const useEvents = (options: UseEventsOptions = {}) => {
 export const useEventsPaginated = (options: UseEventsOptions = {}) => {
   return useQuery({
     queryKey: ['events-paginated', options],
-    queryFn: ({ signal }) => fetchEvents(options, signal),
+    queryFn: ({ signal }) => fetchEvents(options, signal, true),
   });
 };
 
@@ -204,7 +205,7 @@ export const useSimilarEvents = (event: Event | null | undefined, limit = 6) => 
 
       let query = supabase
         .from('events')
-        .select('*, venues(*), locations(*)')
+        .select(EVENT_LIST_FIELDS)
         .eq('status', 'published')
         .neq('id', event.id)
         .gte('start_at', new Date().toISOString())
@@ -245,7 +246,7 @@ export const useEventOccurrences = (dateFrom: Date, dateTo: Date, filters?: {
       dateTo.toISOString(),
       filters,
     ],
-    staleTime: 60_000,
+    staleTime: 2 * 60_000,
     queryFn: async ({ signal }) => {
       // 1) Real occurrences in range (joined with their event)
       let occQuery = supabase

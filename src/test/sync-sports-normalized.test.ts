@@ -4,7 +4,13 @@ import {
   computePayloadHash,
   normalizeText,
 } from "../../supabase/functions/_shared/sports-sync/fingerprint";
-import { decideUpsert, decideDeactivations } from "../../supabase/functions/_shared/sports-sync/upsert";
+import {
+  chunkArray,
+  decideUpsert,
+  decideDeactivations,
+  groupDeactivationUpdates,
+  hasSportsRowChanged,
+} from "../../supabase/functions/_shared/sports-sync/upsert";
 import { parseJsonFeed } from "../../supabase/functions/_shared/sports-sync/adapters/json";
 import type { CanonicalSportsEvent } from "../../supabase/functions/_shared/sports-sync/types";
 
@@ -146,6 +152,20 @@ describe("decideDeactivations (JSON threshold=3)", () => {
     );
     expect(decisions).toHaveLength(0);
   });
+
+  it("never deactivates sync-sports rows that lack external_id and fingerprint", () => {
+    const decisions = decideDeactivations(
+      new Set(["ext:laliga-1"]),
+      [
+        { id: "ai-row-1", key: "fp:", missed_syncs: 16, status: "scheduled" },
+        { id: "ai-row-2", key: "ext:", missed_syncs: 5, status: "scheduled" },
+        { id: "ai-row-3", key: "", missed_syncs: 5, status: "scheduled" },
+      ],
+      3,
+      "cancelled_or_unpublished",
+    );
+    expect(decisions).toHaveLength(0);
+  });
 });
 
 describe("decideDeactivations (ICS threshold=2)", () => {
@@ -208,5 +228,51 @@ describe("parseJsonFeed", () => {
       venue_name: "V", sport_category: "running", status: "totally-invalid",
     }], "s");
     expect(events[0].status).toBe("confirmed");
+  });
+});
+
+describe("batch sync helpers", () => {
+  it("groups deactivation updates by (nextMissed, nextStatus)", () => {
+    const groups = groupDeactivationUpdates([
+      { id: "a", nextMissed: 1, nextStatus: "scheduled" },
+      { id: "b", nextMissed: 1, nextStatus: "scheduled" },
+      { id: "c", nextMissed: 3, nextStatus: "cancelled_or_unpublished" },
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toEqual({ nextMissed: 1, nextStatus: "scheduled", ids: ["a", "b"] });
+    expect(groups[1]).toEqual({ nextMissed: 3, nextStatus: "cancelled_or_unpublished", ids: ["c"] });
+  });
+
+  it("chunks arrays evenly without dropping items", () => {
+    expect(chunkArray([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunkArray([], 10)).toEqual([]);
+  });
+
+  it("skips full-row upsert when existing sports row is semantically unchanged", () => {
+    const existing = {
+      title: "Málaga CF vs FC Barcelona",
+      sport_category: "futbol",
+      teams: "Málaga CF vs FC Barcelona",
+      start_datetime: "2026-12-12T17:30:00+00:00",
+      start_date: "2026-12-12",
+      venue_name: "Estadio La Rosaleda",
+      city: "Málaga",
+      address: "Paseo Martiricos, s/n, 29011 Málaga",
+      tickets_url: "https://entradas.malagacf.es",
+      image_url: null,
+      competition: "LaLiga",
+      price_info: null,
+      status: "scheduled",
+      missed_syncs: 0,
+    };
+    const sameCandidate = {
+      ...existing,
+      start_datetime: "2026-12-12T17:30:00.000Z",
+    };
+    expect(hasSportsRowChanged(existing, sameCandidate)).toBe(false);
+    expect(hasSportsRowChanged(existing, { ...sameCandidate, price_info: "25 €" })).toBe(true);
+    expect(hasSportsRowChanged({ ...existing, status: "cancelled_or_unpublished" }, sameCandidate)).toBe(true);
+    expect(hasSportsRowChanged({ ...existing, missed_syncs: 2 }, sameCandidate)).toBe(true);
+    expect(hasSportsRowChanged(null, sameCandidate)).toBe(true);
   });
 });
