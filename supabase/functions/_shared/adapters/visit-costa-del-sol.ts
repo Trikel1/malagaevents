@@ -39,6 +39,7 @@ const SITEMAP_URL =
   "https://www.visitacostadelsol.com/base/sitemap/?site=art&idi=es";
 const DEFAULT_LIMIT = 20;
 const DETAIL_DELAY_MS = 600;
+const DETAIL_CONCURRENCY = 4;
 
 export type XmlGetter = (url: string) => Promise<string>;
 
@@ -123,34 +124,52 @@ export async function runVisitCostaDelSol(
   });
 
   const bounded = items.slice(0, Math.max(0, limit));
-  const canonical: CanonicalEvent[] = [];
+  // Space request starts globally, while allowing slow renders to overlap.
+  // The cache belongs to this run only and also shares in-flight requests.
+  const pages = new Map<string, ReturnType<typeof firecrawlScrapePage>>();
+  let nextStart = 0;
+  let nextIndex = 0;
+  const canonical: (CanonicalEvent | null)[] = new Array(bounded.length).fill(null);
 
-  for (let i = 0; i < bounded.length; i += 1) {
-    const item = bounded[i];
-    try {
-      const page = await firecrawlScrapePage(item.detailUrl, {
-        ...deps.firecrawl,
-      });
-      const parsed = parseVisitDetailMarkdown(page.markdown, item.detailUrl);
-      if (!parsed) {
-        logger?.warn("[visit-costa-del-sol] parse failed", {
-          detailUrl: item.detailUrl,
-          externalId: item.externalId,
-        });
-        continue;
-      }
-      const ev = visitDetailToCanonical(parsed);
-      if (ev) canonical.push(ev);
-    } catch (e) {
-      logger?.warn("[visit-costa-del-sol] detail fetch error", {
-        detailUrl: item.detailUrl,
-        error: (e as Error).message,
-      });
+  const getPage = (url: string) => {
+    let page = pages.get(url);
+    if (!page) {
+      page = firecrawlScrapePage(url, deps.firecrawl);
+      pages.set(url, page);
     }
-    if (i < bounded.length - 1 && detailDelay > 0) await sleep(detailDelay);
-  }
+    return page;
+  };
 
-  return canonical;
+  async function worker() {
+    while (nextIndex < bounded.length) {
+      const i = nextIndex++;
+      const item = bounded[i];
+      const now = Date.now();
+      const start = Math.max(now, nextStart);
+      nextStart = start + Math.max(0, detailDelay);
+      if (start > now) await sleep(start - now);
+      try {
+        const page = await getPage(item.detailUrl);
+        const parsed = parseVisitDetailMarkdown(page.markdown, item.detailUrl);
+        if (!parsed) {
+          logger?.warn("[visit-costa-del-sol] parse failed", {
+            detailUrl: item.detailUrl,
+            externalId: item.externalId,
+          });
+          continue;
+        }
+        canonical[i] = visitDetailToCanonical(parsed);
+      } catch (e) {
+        logger?.warn("[visit-costa-del-sol] detail fetch error", {
+          detailUrl: item.detailUrl,
+          error: (e as Error).message,
+        });
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(DETAIL_CONCURRENCY, bounded.length) }, worker));
+
+  return canonical.filter((event): event is CanonicalEvent => event !== null);
 }
 
 export const visitCostaDelSolAdapter: SourceAdapter = {
